@@ -18,35 +18,6 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
 
 const view = { data: null, failed: false, squadAll: false, newsAll: false, letter: "", query: "", ftab: "upcoming", timer: null, counted: false };
 
-/* ---------- Light / dark switch (dark is the default; the choice is remembered) ---------- */
-{
-  const THEME_KEY = "kaasc_theme";
-  const root = document.documentElement;
-  const btn = $("themeToggle");
-  const meta = document.querySelector('meta[name="theme-color"]');
-  const sync = () => {
-    const light = root.getAttribute("data-theme") === "light";
-    const label = light ? "Switch to dark mode" : "Switch to light mode";
-    btn.setAttribute("aria-pressed", String(light));
-    btn.setAttribute("aria-label", label);
-    btn.title = label;
-    if (meta) meta.setAttribute("content", light ? "#f3f8fc" : "#030b16");
-  };
-  btn.addEventListener("click", () => {
-    const light = root.getAttribute("data-theme") !== "light";
-    if (!reduceMotion) {
-      root.classList.add("theme-anim");
-      clearTimeout(btn._t);
-      btn._t = setTimeout(() => root.classList.remove("theme-anim"), 450);
-    }
-    if (light) root.setAttribute("data-theme", "light");
-    else root.removeAttribute("data-theme");
-    try { localStorage.setItem(THEME_KEY, light ? "light" : "dark"); } catch {}
-    sync();
-  });
-  sync();
-}
-
 /* ---------- Branding ---------- */
 {
   const [mainName, ...rest] = CONFIG.CLUB_NAME.trim().split(/\s+/);

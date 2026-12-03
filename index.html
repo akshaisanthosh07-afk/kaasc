@@ -3,61 +3,103 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#e0f2fe" />
+  <meta name="theme-color" content="#030b16" />
   <title>Welcome</title>
-  <meta name="description" content="Official membership portal." />
+  <script>
+    // Apply the saved theme before the page paints (dark is the default)
+    (function () {
+      try {
+        if (localStorage.getItem("kaasc_theme") === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f3f8fc");
+        }
+      } catch (e) { /* storage blocked: stay dark */ }
+    })();
+  </script>
+  <meta name="description" content="Official club portal: club home, squad, fixtures and membership." />
   <link rel="icon" href="kassclogo-web.png" />
   <link rel="preload" as="image" href="bg.jpeg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="home.css" />
 </head>
-<body>
-  <main class="welcome photo-bg">
-    <section class="welcome-hero">
-      <img class="club-logo" src="kassclogo-web.png" alt="Club logo" width="150" height="217" />
-      <div class="welcome-text">
-        <h1 class="club-title">
-          <span class="title-pre">Welcome to</span>
-          <span class="title-main" id="titleMain">KAASC</span>
-          <span class="title-sub"><span id="titleSub">Keezhillam</span></span>
-        </h1>
-        <p class="welcome-sub" data-club-tagline>Join our community of members</p>
+<body class="home landing">
+  <main class="land">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <svg class="hero-pitch" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect x="40" y="40" width="1120" height="620" rx="4"/>
+      <line x1="600" y1="40" x2="600" y2="660"/>
+      <circle cx="600" cy="350" r="110"/>
+      <circle cx="600" cy="350" r="5" class="dot"/>
+      <rect x="40" y="190" width="170" height="320"/>
+      <rect x="990" y="190" width="170" height="320"/>
+      <rect x="40" y="275" width="60" height="150"/>
+      <rect x="1100" y="275" width="60" height="150"/>
+      <path d="M210 290a80 80 0 0 1 0 120M990 290a80 80 0 0 0 0 120"/>
+    </svg>
+    <div class="hero-word" aria-hidden="true" id="heroWord">KAASC</div>
+
+    <header class="land-top">
+      <a class="hnav-brand" href="home.html" aria-label="Club home">
+        <img src="kassclogo-web.png" alt="" width="32" height="46" />
+        <span><strong data-club-name>KAASC Keezhillam</strong><small>Football club</small></span>
+      </a>
+      <div class="land-tools">
+        <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="Switch to light mode" title="Switch to light mode">
+          <svg class="ti-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+          <svg class="ti-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>
+        </button>
+        <a class="nav-icon" href="admin.html" aria-label="Admin login" title="Admin login">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2"/></svg>
+        </a>
+      </div>
+    </header>
+
+    <section class="land-center" aria-labelledby="landTitle">
+      <div class="hero-crest">
+        <img src="kassclogo-web.png" alt="Club crest" width="200" height="289" />
+      </div>
+      <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Official club portal</p>
+      <h1 class="hero-title" id="landTitle">
+        <span class="ht-main" id="heroMain">KAASC</span>
+        <span class="ht-sub" id="heroSub">Keezhillam</span>
+      </h1>
+      <p class="hero-lead" data-club-tagline>Join our community of members</p>
+      <div class="hero-ctas">
+        <a class="hbtn hbtn-primary hbtn-lg" href="home.html">
+          Enter club home
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+        <a class="hbtn hbtn-ghost hbtn-lg" href="home.html#join">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>
+          Become a member
+        </a>
       </div>
     </section>
 
-    <nav class="welcome-actions" aria-label="Choose an option">
-      <a class="btn btn-primary btn-xl" href="home.html">
-        <span class="btn-icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
-        </span>
-        <span>Home</span>
-        <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    <!-- Live club snapshot: filled from the same public data as the home page; stays hidden if it can't load -->
+    <section class="land-pulse" id="pulse" aria-label="Club at a glance" hidden>
+      <a class="pulse-tile" href="home.html#squad">
+        <span>Members</span><b id="pMembers">—</b>
       </a>
-      <a class="btn btn-light btn-xl" href="admin.html">
-        <span class="btn-icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-        </span>
-        <span>Admin Login</span>
-        <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      <a class="pulse-tile" href="home.html#matches">
+        <span>Season</span><b id="pRecord">—</b>
       </a>
-    </nav>
+      <a class="pulse-tile pulse-next" href="home.html#matches">
+        <span>Next match</span><b id="pNext">—</b>
+      </a>
+    </section>
 
-    <p class="welcome-foot">© <span id="year"></span> <span data-club-name>KAASC Keezhillam</span></p>
+    <footer class="land-foot">
+      © <span id="year"></span> <span data-club-name>KAASC Keezhillam</span>
+    </footer>
   </main>
 
   <script src="config.js"></script>
   <script src="common.js"></script>
-  <script>
-    applyBranding();
-    // "KAASC Keezhillam" -> big "KAASC" + spaced-out "KEEZHILLAM" underneath
-    const [mainName, ...restName] = CONFIG.CLUB_NAME.trim().split(/\s+/);
-    document.getElementById("titleMain").textContent = mainName;
-    const subEl = document.getElementById("titleSub");
-    if (restName.length) subEl.textContent = restName.join(" ");
-    else subEl.parentElement.hidden = true;
-    document.getElementById("year").textContent = new Date().getFullYear();
-  </script>
+  <script src="theme.js"></script>
+  <script src="landing.js"></script>
 </body>
 </html>
