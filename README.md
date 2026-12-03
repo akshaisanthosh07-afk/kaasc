@@ -5,8 +5,9 @@ There's no database: every registration is saved straight into **Google Sheets**
 
 | File | What it is |
 |---|---|
-| `index.html` | Welcome page (share this link): club logo, **Home** and **Admin Login** buttons |
-| `home.html`, `home.css`, `home.js` | Club home page: next match and countdown, fixtures and results, squad (names only), training, news, and **Become a member** |
+| `index.html`, `landing.js` | Welcome page (share this link): crest, **Enter club home** and **Become a member**, a live strip (members, season record, next match), theme switch and admin lock icon |
+| `home.html`, `home.css`, `home.js` | Club home page: next match and countdown, fixtures and results, squad (names only), training, news, and **Become a member**. `home.css` styles the welcome page too |
+| `theme.js` | Light/dark switch shared by the welcome and home pages (dark by default, choice remembered) |
 | `register.html` | Registration form (Name, Aadhaar, Phone, Date of Birth). Opens only from the home page |
 | `bg.jpeg` | Welcome background photo |
 | `kassclogo.png` | Original club crest (full size) |
