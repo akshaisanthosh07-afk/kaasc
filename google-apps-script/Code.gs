@@ -42,6 +42,20 @@ const PUBLIC_TABS = {
   'News': ['Date', 'Title', 'Message'],
   'Training': ['Day', 'Time', 'Place', 'Notes'],
 };
+// "Season" tab: the season record typed in by hand (Stat | Value). A filled value overrides what
+// the home page works out from the Fixtures results; leave a value blank to use the Fixtures figure.
+// Form = results oldest to newest, e.g. "W W W W L" (the last one is the latest game).
+const SEASON_SHEET = 'Season';
+const SEASON_STATS = [
+  // [label in the sheet, key sent to the home page, starting value]
+  ['Played', 'played', 5],
+  ['Won', 'won', 4],
+  ['Drawn', 'drawn', 0],
+  ['Lost', 'lost', 1],
+  ['Goals For', 'goalsFor', 7],
+  ['Goals Against', 'goalsAgainst', 0],
+  ['Form', 'form', 'W W W W L'],
+];
 const HOME_CACHE_KEY = 'public_home_v1';
 const HOME_CACHE_SECONDS = 60; // edits in the sheet show on the home page within a minute
 
@@ -502,6 +516,42 @@ function readPublicTab(name, limit) {
     .filter(function (o) { return Object.keys(o).some(function (k) { return o[k]; }); });
 }
 
+/** Creates the Season tab (filled with the starting values) if it doesn't exist yet. */
+function getSeasonTab() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SEASON_SHEET);
+  if (!sheet) sheet = ss.insertSheet(SEASON_SHEET);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, 2).setValues([['Stat', 'Value']])
+      .setFontWeight('bold').setBackground('#0369a1').setFontColor('#ffffff');
+    sheet.setFrozenRows(1);
+    sheet.getRange(2, 1, SEASON_STATS.length, 2).setValues(SEASON_STATS.map(function (s) { return [s[0], s[2]]; }));
+    sheet.getRange(2, 1, SEASON_STATS.length, 1).setFontWeight('bold');
+    sheet.getRange(2, 2, SEASON_STATS.length, 1).setNumberFormat('@').setHorizontalAlignment('left');
+    sheet.setColumnWidths(1, 2, 160);
+    sheet.getRange(SEASON_STATS.length + 3, 1)
+      .setValue('Form: results oldest to newest, e.g. W W W W L (last = latest game). Leave a value blank to work it out from the Fixtures tab.')
+      .setFontStyle('italic').setFontColor('#64748b');
+  }
+  return sheet;
+}
+
+/** The Season tab as { played: '5', ..., form: 'W W W W L' }, only the values that are filled in. */
+function readSeason() {
+  const sheet = getSeasonTab();
+  const last = sheet.getLastRow();
+  if (last < 2) return {};
+  const byLabel = {};
+  SEASON_STATS.forEach(function (s) { byLabel[s[0].toLowerCase()] = s[1]; });
+  const out = {};
+  sheet.getRange(2, 1, last - 1, 2).getDisplayValues().forEach(function (r) {
+    const key = byLabel[String(r[0]).trim().toLowerCase()];
+    const value = String(r[1]).trim();
+    if (key && value) out[key] = value;
+  });
+  return out;
+}
+
 /**
  * Everything the public home page shows: members' names only (never IDs, phones or Aadhaar),
  * plus the Fixtures, News and Training tabs. Cached for a minute so busy days stay fast.
@@ -532,6 +582,7 @@ function publicHome() {
     fixtures: readPublicTab('Fixtures', 200),
     news: readPublicTab('News', 50),
     training: readPublicTab('Training', 30),
+    season: readSeason(),
     updatedAt: now.toISOString(),
   };
   try { cache.put(HOME_CACHE_KEY, JSON.stringify(out), HOME_CACHE_SECONDS); } catch (e) { /* too big to cache: fine */ }
@@ -669,8 +720,9 @@ function setup() {
   }
 
   Object.keys(PUBLIC_TABS).forEach(getPublicTab);
+  getSeasonTab();
   clearHomeCache();
-  Logger.log('Home page tabs ready: ' + Object.keys(PUBLIC_TABS).join(', ') + '. Fill them in to show fixtures, news and training.');
+  Logger.log('Home page tabs ready: ' + Object.keys(PUBLIC_TABS).concat(SEASON_SHEET).join(', ') + '. Fill them in to show fixtures, news, training and the season record.');
   if (!PropertiesService.getScriptProperties().getProperty('ADMIN_KEY')) {
     Logger.log('Now set ADMIN_KEY in Project Settings → Script Properties.');
   }

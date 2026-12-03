@@ -110,7 +110,7 @@ async function demoApi({ action, data, key, id, aadhaar, edits }) {
       ok: true,
       members: list.map((m) => m.name).sort((a, b) => a.localeCompare(b)),
       newThisMonth: list.filter((m) => { const d = new Date(m.timestamp); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).length,
-      fixtures: extra.fixtures || [], news: extra.news || [], training: extra.training || [],
+      fixtures: extra.fixtures || [], news: extra.news || [], training: extra.training || [], season: extra.season || {},
       updatedAt: now.toISOString(),
     };
   }
