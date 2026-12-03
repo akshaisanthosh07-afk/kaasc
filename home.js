@@ -373,8 +373,10 @@ async function load() {
   try {
     const res = await callApi({ action: "home" });
     if (!res || !res.ok) throw new Error((res && res.error) || "Could not load");
-    const fresh = JSON.stringify(res.members) + JSON.stringify(res.fixtures) + JSON.stringify(res.news) + JSON.stringify(res.training) + res.newThisMonth;
-    const old = view.data ? JSON.stringify(view.data.members) + JSON.stringify(view.data.fixtures) + JSON.stringify(view.data.news) + JSON.stringify(view.data.training) + view.data.newThisMonth : "";
+    // Redraw only when something shown has changed (everything except the timestamp)
+    const shown = (d) => JSON.stringify({ ...d, updatedAt: undefined });
+    const fresh = shown(res);
+    const old = view.data ? shown(view.data) : "";
     view.failed = false;
     view.data = res;
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(res)); } catch {}
