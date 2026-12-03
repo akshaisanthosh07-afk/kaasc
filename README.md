@@ -10,7 +10,8 @@ There's no database: every registration is saved straight into **Google Sheets**
 | `bg.jpeg` | Welcome background photo |
 | `kassclogo.png` | Original club crest (full size) |
 | `kassclogo-web.png` | Crest cropped and resized for the website (this is what the pages load) |
-| `admin.html` | Admin dashboard: stats, search, sort, filter, CSV export |
+| `admin.html` | Admin dashboard: members (stats, search, sort, filter, CSV export) and monthly collection |
+| `collection.js` | Monthly collection tab of the dashboard (reads and edits the "Monthly Collection" sheet) |
 | `config.js` | **The only file you need to edit** |
 | `google-apps-script/Code.gs` | Backend code you paste into Google Sheets |
 
@@ -62,6 +63,25 @@ That's it. New registrations now show up in the sheet, and `admin.html` reads th
 ## Deleting a member
 In the admin dashboard, tap the 🗑 bin icon on a member and confirm. Their row is **permanently removed** from the Google Sheet.
 If you see "Delete isn't switched on yet", Apps Script is still running the old code. Follow "Updating the script" above.
+Their payments stay in the **Monthly Collection** tab (marked "Removed member" in the dashboard), so money records are never lost.
+
+## Monthly collection (Dec 2026 – Dec 2027)
+The Google Sheet has a second tab, **Monthly Collection**:
+
+| Member ID | Member Name | Dec 2026 | Jan 2027 | … | Dec 2027 | Total Collected |
+|---|---|---|---|---|---|---|
+| MONTHLY TOTAL | | *sum* | *sum* | | *sum* | *grand total* |
+| KAASC-0001 | … | 50 | | | | *sum of the row* |
+
+- **Every registered member is listed automatically.** New registrations are added the moment they sign up.
+- **Blank cell = not paid yet.** Enter the amount in whole rupees (e.g. `50`). Totals are formulas, so don't type in the MONTHLY TOTAL row or the Total Collected column.
+- **Edit in either place.** In the dashboard, open **Monthly collection**: pick a month, tap **Paid ₹50** (or type any amount), or use **Full sheet** to edit every month like a spreadsheet. Changes save straight to the Google Sheet. Edits made directly in the sheet show up in the dashboard within 20 seconds.
+- **See who's pending.** The month view shows the month's total, how many paid, and who is pending. **Copy pending list** copies their names and phone numbers for a WhatsApp reminder. **Mark all pending paid** fills one amount for everyone still pending (or only those matching your search).
+- The default amount for the **Paid** buttons is `MONTHLY_AMOUNT` in `config.js` (₹50). The button uses a member's last amount if they've paid before.
+- Don't rename the header row in that tab: the website finds the columns by their names. You can add extra columns (e.g. Notes) and the website will leave them alone.
+
+**Turning it on:** follow "Updating the script" above (paste the new `Code.gs`, run `setup`, deploy a new version).
+`setup` creates the tab and adds everyone who has already registered.
 
 ---
 

@@ -59,6 +59,18 @@
     </header>
 
     <main class="dash">
+      <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+        <button type="button" class="tab" role="tab" id="tab-members" data-tab="members" aria-controls="membersView" aria-selected="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>
+          Members
+        </button>
+        <button type="button" class="tab" role="tab" id="tab-collection" data-tab="collection" aria-controls="collectView" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>
+          Monthly collection
+        </button>
+      </nav>
+
+      <section id="membersView" role="tabpanel" aria-labelledby="tab-members">
       <div class="dash-head">
         <div>
           <h1>Registered members</h1>
@@ -142,6 +154,102 @@
           <p id="emptyText">Registrations will appear here as soon as people sign up.</p>
         </div>
       </section>
+      </section>
+
+      <!-- ===== Monthly collection ===== -->
+      <section id="collectView" role="tabpanel" aria-labelledby="tab-collection" hidden>
+        <div class="dash-head">
+          <div>
+            <h1>Monthly collection</h1>
+            <p id="colSync">Loading…</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost" id="colRefresh">
+              <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>Refresh
+            </button>
+            <button class="btn btn-primary" id="colExport">
+              <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Month picker -->
+        <div class="month-bar">
+          <button type="button" class="month-nav" id="monthPrev" aria-label="Previous month">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+          </button>
+          <div class="month-strip" id="monthStrip" role="radiogroup" aria-label="Month"></div>
+          <button type="button" class="month-nav" id="monthNext" aria-label="Next month">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+        </div>
+
+        <section class="stats col-stats" aria-label="Collection summary">
+          <div class="stat">
+            <div class="stat-icon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg></div>
+            <div><div class="stat-label">Collected · <span id="cMonthName">—</span></div><div class="stat-value" id="cMonthTotal">₹0</div></div>
+          </div>
+          <div class="stat">
+            <div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div>
+            <div class="stat-grow">
+              <div class="stat-label">Paid</div>
+              <div class="stat-value"><span id="cPaid">0</span><small id="cPaidOf"> / 0</small></div>
+              <div class="meter" aria-hidden="true"><span id="cMeter"></span></div>
+            </div>
+          </div>
+          <div class="stat">
+            <div class="stat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+            <div><div class="stat-label">Pending</div><div class="stat-value" id="cPending">0</div></div>
+          </div>
+          <div class="stat">
+            <div class="stat-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg></div>
+            <div><div class="stat-label">Total collected · all months</div><div class="stat-value" id="cGrand">₹0</div></div>
+          </div>
+        </section>
+
+        <section class="panel" id="collectPanel">
+          <div class="toolbar col-toolbar">
+            <label class="search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" id="colSearch" placeholder="Search name or member ID" aria-label="Search members" />
+            </label>
+            <div class="seg" role="group" aria-label="Show">
+              <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">All <span id="fAll"></span></button>
+              <button type="button" class="seg-btn" data-filter="pending" aria-pressed="false">Pending <span id="fPending"></span></button>
+              <button type="button" class="seg-btn" data-filter="paid" aria-pressed="false">Paid <span id="fPaid"></span></button>
+            </div>
+            <div class="seg" role="group" aria-label="Layout">
+              <button type="button" class="seg-btn" data-layout="month" aria-pressed="true" title="One month, one row per member">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>
+                Month
+              </button>
+              <button type="button" class="seg-btn" data-layout="sheet" aria-pressed="false" title="Every month, like the Google Sheet">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg>
+                Full sheet
+              </button>
+            </div>
+            <div class="col-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="copyPending" title="Copy names and phone numbers of members who haven't paid">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>
+                Copy pending list
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" id="markAllBtn">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12l5 5L18 6M12 17l1 1L23 8"/></svg>
+                Mark all pending paid
+              </button>
+            </div>
+          </div>
+
+          <div id="colList" class="col-list" aria-live="polite"></div>
+          <div id="colGrid" class="cgrid-wrap" hidden></div>
+          <div class="empty" id="colEmpty" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>
+            <h3 id="colEmptyTitle">No members yet</h3>
+            <p id="colEmptyText">Members appear here as soon as they register.</p>
+          </div>
+        </section>
+        <p class="col-hint">Blank = not paid yet. Changes save automatically to the Google Sheet, and edits made in the sheet show up here within 20 seconds.</p>
+      </section>
     </main>
   </div>
 
@@ -168,8 +276,31 @@
     </form>
   </dialog>
 
+  <!-- ===== Mark all pending as paid ===== -->
+  <dialog class="sheet" id="bulkDialog" aria-labelledby="bulkTitle">
+    <form method="dialog" class="sheet-body" id="bulkForm">
+      <div class="sheet-icon ok" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M2 12l5 5L18 6M12 17l1 1L23 8"/></svg>
+      </div>
+      <h2 id="bulkTitle">Mark <span id="bulkCount">0</span> members as paid?</h2>
+      <p class="sheet-warn" id="bulkText"></p>
+      <div class="field bulk-field">
+        <label for="bulkAmount">Amount for each member</label>
+        <div class="input-wrap has-prefix">
+          <span class="prefix">₹</span>
+          <input id="bulkAmount" type="text" inputmode="numeric" maxlength="7" autocomplete="off" />
+        </div>
+      </div>
+      <div class="sheet-actions">
+        <button type="submit" value="cancel" class="btn btn-ghost">Cancel</button>
+        <button type="button" class="btn btn-primary" id="bulkConfirm">Mark as paid</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="config.js"></script>
   <script src="common.js"></script>
   <script src="admin.js"></script>
+  <script src="collection.js"></script>
 </body>
 </html>

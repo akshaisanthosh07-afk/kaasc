@@ -84,7 +84,21 @@ async function demoFingerprint(aadhaar) {
   return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function demoApi({ action, data, key, id, aadhaar }) {
+/* Demo copy of the monthly collection tab (Dec 2026 – Dec 2027, same as Code.gs) */
+const DEMO_COLLECT_KEY = "club_demo_collections";
+function demoMonths() {
+  const names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const out = [];
+  for (let y = 2026, m = 12; y < 2027 || (y === 2027 && m <= 12); m === 12 ? (m = 1, y++) : m++) {
+    out.push({ key: `${y}-${String(m).padStart(2, "0")}`, label: `${names[m - 1]} ${y}` });
+  }
+  return out;
+}
+function demoCollectLoad() {
+  try { return JSON.parse(localStorage.getItem(DEMO_COLLECT_KEY)) || { order: [], rows: {} }; } catch { return { order: [], rows: {} }; }
+}
+
+async function demoApi({ action, data, key, id, aadhaar, edits }) {
   await new Promise((r) => setTimeout(r, 600)); // simulate network
   const list = demoLoad();
   if (action === "check") {
@@ -114,6 +128,36 @@ async function demoApi({ action, data, key, id, aadhaar }) {
     list.splice(i, 1);
     demoSave(list);
     return { ok: true };
+  }
+  if (action === "collections" || action === "saveCollections") {
+    if (key !== CONFIG.DEMO_ADMIN_KEY) return { ok: false, error: "Invalid admin key." };
+    const months = demoMonths();
+    const store = demoCollectLoad();
+    // Like the sheet: every registered member gets a row; rows of deleted members stay
+    for (const m of list) {
+      if (!store.rows[m.id]) { store.rows[m.id] = { name: m.name, values: {} }; store.order.push(m.id); }
+    }
+    if (action === "saveCollections") {
+      for (const e of edits || []) {
+        const row = store.rows[e.id];
+        if (!row) continue;
+        if (e.amount === null) delete row.values[e.month];
+        else row.values[e.month] = e.amount;
+      }
+    }
+    try { localStorage.setItem(DEMO_COLLECT_KEY, JSON.stringify(store)); } catch {}
+    if (action === "saveCollections") return { ok: true, saved: (edits || []).length };
+    const activeIds = new Set(list.map((m) => m.id));
+    return {
+      ok: true,
+      months,
+      rows: store.order.map((rid) => ({
+        id: rid,
+        name: store.rows[rid].name,
+        active: activeIds.has(rid),
+        values: months.map((mo) => store.rows[rid].values[mo.key] ?? null),
+      })),
+    };
   }
   return { ok: false, error: "Unknown action" };
 }

@@ -52,9 +52,38 @@ function showDashboard() {
   loginView.hidden = true;
   dashView.hidden = false;
   render();
+  showTab(tabFromHash());
 }
 
+/* ---------- Tabs: Members | Monthly collection ---------- */
+const TABS = ["members", "collection"];
+const tabFromHash = () => (location.hash === "#collection" ? "collection" : "members");
+let currentTab = "members";
+
+function showTab(name, focus = false) {
+  if (!TABS.includes(name)) name = "members";
+  currentTab = name;
+  document.querySelectorAll(".tab").forEach((t) => {
+    const on = t.dataset.tab === name;
+    t.setAttribute("aria-selected", on);
+    t.tabIndex = on ? 0 : -1;
+    if (on && focus) t.focus();
+  });
+  $("membersView").hidden = name !== "members";
+  $("collectView").hidden = name !== "collection";
+  history.replaceState(null, "", name === "members" ? location.pathname + location.search : "#collection");
+  window.dispatchEvent(new CustomEvent("admin:tab", { detail: name }));
+}
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
+// Arrow keys move between tabs (standard tablist behaviour)
+$("tab-members").parentElement.addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  const i = TABS.indexOf(currentTab);
+  showTab(TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length], true);
+});
+
 $("logoutBtn").addEventListener("click", () => {
+  window.dispatchEvent(new Event("admin:logout"));
   setKey(null);
   state.members = [];
   $("adminKey").value = "";
@@ -328,5 +357,7 @@ $("exportBtn").addEventListener("click", () => {
   loginView.hidden = true;
   dashView.hidden = false;
   renderSkeleton();
+  showTab(tabFromHash());
   if (await loadMembers(key)) render();
+  window.dispatchEvent(new Event("admin:members"));
 })();

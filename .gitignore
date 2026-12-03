@@ -5,3 +5,6 @@ bg_files/
 
 # Member exports contain personal data: never commit them
 *.csv
+
+# Club spreadsheets hold member names and payments: the live copy is in Google Sheets
+*.xlsx

@@ -22,6 +22,19 @@ const HEADERS = ['Member ID', 'Registered On', 'Name', 'Aadhaar (last 4)', 'Phon
 const COL_LAST4 = 4;
 const COL_FINGERPRINT = 8;
 
+// Monthly collection tab: one row per member, one column per month, totals by formula.
+// Admins can edit amounts here directly or from the admin dashboard; both stay in sync.
+const COLLECTION_SHEET = 'Monthly Collection';
+const COLLECTION_START = { year: 2026, month: 12 }; // first month column (Dec 2026)
+const COLLECTION_END = { year: 2027, month: 12 };   // last month column (Dec 2027)
+const C_ID = 'Member ID';
+const C_NAME = 'Member Name';
+const C_TOTAL = 'Total Collected';
+const C_TOTAL_ROW = 'MONTHLY TOTAL';
+const C_FIRST_ROW = 3; // row 1 = headers, row 2 = monthly totals, members from row 3
+const MAX_AMOUNT = 1000000;
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
 // Live "already registered?" lookups allowed per minute (all visitors together)
 const CHECK_LIMIT_PER_MINUTE = 60;
 // Wrong admin keys allowed before admin login is locked, and for how long
@@ -45,6 +58,8 @@ function doPost(e) {
     if (body.action === 'register') return json(register(body.data || {}));
     if (body.action === 'list') return json(listMembers(body.key));
     if (body.action === 'delete') return json(deleteMember(body.key, body.id));
+    if (body.action === 'collections') return json(listCollections(body.key));
+    if (body.action === 'saveCollections') return json(saveCollections(body.key, body.edits));
     return json({ ok: false, error: 'Unknown action.' });
   } catch (err) {
     console.error(err && err.message); // never log request bodies: they contain Aadhaar numbers
@@ -119,6 +134,14 @@ function register(data) {
 
     // Leading apostrophe keeps numbers/dates stored as plain text
     sheet.appendRow([memberId, new Date(), name, "'" + aadhaar.slice(-4), "'" + phone, "'" + dob, age, "'" + fp]);
+
+    // Add the new member to the Monthly Collection tab. A problem there must never fail
+    // the registration: the admin dashboard adds any missing members when it loads.
+    try {
+      syncCollections();
+    } catch (err) {
+      console.error('Collection sync after register: ' + (err && err.message));
+    }
     return { ok: true, memberId: memberId };
   } finally {
     lock.releaseLock();
@@ -196,6 +219,230 @@ function listMembers(key) {
       };
     });
   return { ok: true, members: members };
+}
+
+/* ---------- Monthly collection ---------- */
+
+/** Months from COLLECTION_START to COLLECTION_END: [{ key: '2026-12', label: 'Dec 2026' }, ...] */
+function collectionMonths() {
+  const out = [];
+  let y = COLLECTION_START.year, m = COLLECTION_START.month;
+  while (y < COLLECTION_END.year || (y === COLLECTION_END.year && m <= COLLECTION_END.month)) {
+    out.push({ key: y + '-' + ('0' + m).slice(-2), label: MONTH_NAMES[m - 1] + ' ' + y });
+    m++;
+    if (m > 12) { m = 1; y++; }
+  }
+  return out;
+}
+
+function columnLetter(n) {
+  let s = '';
+  while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+
+function getCollectionSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(COLLECTION_SHEET);
+  if (!sheet) sheet = ss.insertSheet(COLLECTION_SHEET);
+  if (sheet.getLastRow() === 0) buildCollectionSheet(sheet);
+  return sheet;
+}
+
+/** Writes headers, the MONTHLY TOTAL row and formatting on an empty tab. */
+function buildCollectionSheet(sheet) {
+  const months = collectionMonths();
+  const headers = [C_ID, C_NAME].concat(months.map(function (m) { return m.label; }), [C_TOTAL]);
+  const n = headers.length;
+  const firstM = columnLetter(3), lastM = columnLetter(2 + months.length);
+
+  // Plain text, so Sheets doesn't turn "Dec 2026" into a date
+  sheet.getRange(1, 1, 1, n).setNumberFormat('@').setValues([headers])
+    .setFontWeight('bold').setBackground('#0369a1').setFontColor('#ffffff').setHorizontalAlignment('center');
+
+  const totals = ['', C_TOTAL_ROW];
+  months.forEach(function (m, i) {
+    const c = columnLetter(3 + i);
+    totals.push('=SUM(' + c + C_FIRST_ROW + ':' + c + ')');
+  });
+  totals.push('=SUM(' + firstM + '2:' + lastM + '2)');
+  sheet.getRange(2, 1, 1, n).setValues([totals])
+    .setFontWeight('bold').setBackground('#e0f2fe').setFontColor('#082f49');
+
+  sheet.getRange(2, 3, sheet.getMaxRows() - 1, months.length + 1).setNumberFormat('#,##0').setHorizontalAlignment('center');
+  sheet.getRange(1, n, sheet.getMaxRows(), 1).setFontWeight('bold');
+  sheet.setFrozenRows(2);
+  sheet.setFrozenColumns(2);
+  sheet.setColumnWidth(1, 110);
+  sheet.setColumnWidth(2, 210);
+  sheet.setColumnWidths(3, months.length, 90);
+  sheet.setColumnWidth(n, 130);
+}
+
+/** Finds each column by its header text, so admins can move or add columns in the sheet. */
+function collectionLayout(sheet) {
+  const lastCol = Math.max(sheet.getLastColumn(), 1);
+  const head = sheet.getRange(1, 1, 1, lastCol).getDisplayValues()[0]
+    .map(function (h) { return String(h).trim().toLowerCase(); });
+  const find = function (label) { return head.indexOf(String(label).toLowerCase()) + 1; };
+  const months = collectionMonths()
+    .map(function (m) { return { key: m.key, label: m.label, col: find(m.label) }; })
+    .filter(function (m) { return m.col > 0; });
+  const layout = { idCol: find(C_ID), nameCol: find(C_NAME), totalCol: find(C_TOTAL), months: months, lastCol: lastCol };
+  if (!layout.idCol || !layout.nameCol || !months.length) {
+    throw new Error('The "' + COLLECTION_SHEET + '" tab is missing its Member ID, Member Name or month headers.');
+  }
+  return layout;
+}
+
+/** Map of Member ID → sheet row in the collection tab. */
+function collectionRowIndex(sheet, layout) {
+  const index = {};
+  const last = sheet.getLastRow();
+  if (last < C_FIRST_ROW) return index;
+  sheet.getRange(C_FIRST_ROW, layout.idCol, last - C_FIRST_ROW + 1, 1).getValues()
+    .forEach(function (r, i) { const id = String(r[0]).trim(); if (id) index[id] = C_FIRST_ROW + i; });
+  return index;
+}
+
+/** [{ id, name }] from the Members tab. */
+function registeredMembers() {
+  const sheet = getSheet();
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  return sheet.getRange(2, 1, last - 1, 3).getValues()
+    .filter(function (r) { return String(r[0]).trim(); })
+    .map(function (r) { return { id: String(r[0]).trim(), name: String(r[2]).trim() }; });
+}
+
+/**
+ * Adds every registered member who has no row yet to the collection tab
+ * (and fills in a blank name). Never removes rows: payment records are kept
+ * even if a member is deleted. The caller must hold the script lock.
+ */
+function syncCollections() {
+  const sheet = getCollectionSheet();
+  const layout = collectionLayout(sheet);
+  const index = collectionRowIndex(sheet, layout);
+  const members = registeredMembers();
+
+  members.forEach(function (m) {
+    const row = index[m.id];
+    if (row && m.name && !String(sheet.getRange(row, layout.nameCol).getValue()).trim()) {
+      sheet.getRange(row, layout.nameCol).setValue(m.name);
+    }
+  });
+
+  const missing = members.filter(function (m) { return !index[m.id]; });
+  if (!missing.length) return 0;
+
+  const start = Math.max(sheet.getLastRow() + 1, C_FIRST_ROW);
+  const firstM = columnLetter(layout.months[0].col);
+  const lastM = columnLetter(layout.months[layout.months.length - 1].col);
+  const rows = missing.map(function (m, i) {
+    const r = new Array(layout.lastCol).fill('');
+    r[layout.idCol - 1] = m.id;
+    r[layout.nameCol - 1] = m.name;
+    if (layout.totalCol) r[layout.totalCol - 1] = '=SUM(' + firstM + (start + i) + ':' + lastM + (start + i) + ')';
+    return r;
+  });
+  sheet.getRange(start, 1, rows.length, layout.lastCol).setValues(rows);
+  return missing.length;
+}
+
+/** A month cell as the dashboard sees it: a number, null (blank = not paid), or the text typed in the sheet. */
+function collectionCell(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  if (typeof v === 'number') return v;
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'dd MMM yyyy');
+  const s = String(v).trim();
+  if (!s) return null;
+  const num = Number(s.replace(/[₹,\s]/g, ''));
+  return isNaN(num) ? s : num;
+}
+
+/** The whole collection grid for the admin dashboard. Adds new members first. */
+function listCollections(key) {
+  const denied = checkAdmin(key);
+  if (denied) return denied;
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let sheet, layout, data;
+  try {
+    syncCollections();
+    sheet = getCollectionSheet();
+    layout = collectionLayout(sheet);
+    const last = sheet.getLastRow();
+    data = last >= C_FIRST_ROW ? sheet.getRange(C_FIRST_ROW, 1, last - C_FIRST_ROW + 1, layout.lastCol).getValues() : [];
+  } finally {
+    lock.releaseLock();
+  }
+
+  const active = {};
+  registeredMembers().forEach(function (m) { active[m.id] = true; });
+  const rows = data
+    .filter(function (r) { return String(r[layout.idCol - 1]).trim(); })
+    .map(function (r) {
+      const id = String(r[layout.idCol - 1]).trim();
+      return {
+        id: id,
+        name: String(r[layout.nameCol - 1]).trim(),
+        active: !!active[id],
+        values: layout.months.map(function (m) { return collectionCell(r[m.col - 1]); }),
+      };
+    });
+  return {
+    ok: true,
+    months: layout.months.map(function (m) { return { key: m.key, label: m.label }; }),
+    rows: rows,
+  };
+}
+
+/**
+ * Saves amounts from the dashboard. edits = [{ id, month: '2027-01', amount: 50 | null }].
+ * null clears the cell (marks the month as not paid).
+ */
+function saveCollections(key, edits) {
+  const denied = checkAdmin(key);
+  if (denied) return denied;
+  if (!Array.isArray(edits) || !edits.length) return { ok: false, error: 'Nothing to save.' };
+  if (edits.length > 2000) return { ok: false, error: 'Too many changes at once.' };
+
+  for (let i = 0; i < edits.length; i++) {
+    const a = edits[i].amount;
+    if (a !== null && (typeof a !== 'number' || !isFinite(a) || a < 0 || a > MAX_AMOUNT || Math.round(a) !== a)) {
+      return { ok: false, error: 'Amounts must be whole rupees between 0 and ' + MAX_AMOUNT + '.' };
+    }
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = getCollectionSheet();
+    const layout = collectionLayout(sheet);
+    const monthCol = {};
+    layout.months.forEach(function (m) { monthCol[m.key] = m.col; });
+    let index = collectionRowIndex(sheet, layout);
+
+    let synced = false;
+    const missing = [];
+    let saved = 0;
+    edits.forEach(function (e) {
+      const id = String(e.id || '').trim();
+      const col = monthCol[String(e.month)];
+      if (!id || !col) { missing.push(id || '?'); return; }
+      if (!index[id] && !synced) { syncCollections(); index = collectionRowIndex(sheet, layout); synced = true; }
+      const row = index[id];
+      if (!row) { missing.push(id); return; }
+      sheet.getRange(row, col).setValue(e.amount === null ? '' : e.amount);
+      saved++;
+    });
+    if (missing.length && !saved) return { ok: false, error: 'Member or month not found in the collection sheet.' };
+    return { ok: true, saved: saved, missing: missing };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ---------- Aadhaar protection ---------- */
@@ -314,6 +561,15 @@ function setup() {
   const converted = migrateAadhaar();
   Logger.log((created ? 'Created AADHAAR_SECRET (never delete or change it). ' : 'AADHAAR_SECRET already set. ') +
     'Converted ' + converted + ' old row(s) to last 4 digits + fingerprint.');
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const added = syncCollections();
+    Logger.log('"' + COLLECTION_SHEET + '" tab ready. Added ' + added + ' member(s) to it.');
+  } finally {
+    lock.releaseLock();
+  }
   if (!PropertiesService.getScriptProperties().getProperty('ADMIN_KEY')) {
     Logger.log('Now set ADMIN_KEY in Project Settings → Script Properties.');
   }

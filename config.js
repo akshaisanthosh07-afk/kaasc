@@ -13,6 +13,10 @@ const CONFIG = {
   // Leave it empty to run in DEMO mode (data is kept only in this browser).
   SCRIPT_URL: "https://script.google.com/macros/s/AKfycbwDgS3H3U3c3nLryzASjwQwz5SrOEZyX6wvuQjelNVvfnXSRp4WN_ukS95_WluKNz1i/exec",
 
+  // Monthly collection: the amount the "Mark paid" buttons fill in (₹).
+  // Any other amount can still be typed for each member.
+  MONTHLY_AMOUNT: 50,
+
   // Optional: link to your Google Sheet, shown as a button in the admin dashboard
   SHEET_URL: "https://docs.google.com/spreadsheets/d/1k3YcJZ8ZcghMXN4sTlR1lvsWYGVTRVUmTOIF22CeaMs/edit",
 
