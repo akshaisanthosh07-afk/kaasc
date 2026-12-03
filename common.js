@@ -101,6 +101,19 @@ function demoCollectLoad() {
 async function demoApi({ action, data, key, id, aadhaar, edits }) {
   await new Promise((r) => setTimeout(r, 600)); // simulate network
   const list = demoLoad();
+  if (action === "home") {
+    // Names only, like the server. Fixtures/news/training: whatever was saved under club_demo_home
+    let extra = {};
+    try { extra = JSON.parse(localStorage.getItem("club_demo_home")) || {}; } catch {}
+    const now = new Date();
+    return {
+      ok: true,
+      members: list.map((m) => m.name).sort((a, b) => a.localeCompare(b)),
+      newThisMonth: list.filter((m) => { const d = new Date(m.timestamp); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).length,
+      fixtures: extra.fixtures || [], news: extra.news || [], training: extra.training || [],
+      updatedAt: now.toISOString(),
+    };
+  }
   if (action === "check") {
     const fp = await demoFingerprint(aadhaar);
     return { ok: true, registered: list.some((m) => m.aadhaarFingerprint === fp) };

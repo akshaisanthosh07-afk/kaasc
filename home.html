@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#030b16" />
+  <title>KAASC Keezhillam</title>
+  <script>
+    // Apply the saved theme before the page paints (dark is the default)
+    (function () {
+      try {
+        if (localStorage.getItem("kaasc_theme") === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f3f8fc");
+        }
+      } catch (e) { /* storage blocked: stay dark */ }
+    })();
+  </script>
+  <meta name="description" content="Club home: squad, fixtures, results, training and member registration." />
+  <link rel="icon" href="kassclogo-web.png" />
+  <link rel="preload" as="image" href="bg.jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="home.css" />
+</head>
+<body class="home">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="demo-banner" hidden>Demo mode: showing data saved on this device.</div>
+
+  <!-- ===== Top navigation ===== -->
+  <header class="hnav" id="hnav">
+    <div class="hnav-inner">
+      <a class="hnav-brand" href="#top" aria-label="Back to top">
+        <img src="kassclogo-web.png" alt="" width="32" height="46" />
+        <span><strong data-club-name>KAASC Keezhillam</strong><small>Football Club</small></span>
+      </a>
+      <nav class="hnav-links" aria-label="Sections">
+        <a href="#matches" data-spy="matches">Matches</a>
+        <a href="#squad" data-spy="squad">Squad</a>
+        <a href="#training" data-spy="training">Training</a>
+        <a href="#news" data-spy="news">News</a>
+        <a href="#join" data-spy="join">Join</a>
+      </nav>
+      <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="Switch to light mode" title="Switch to light mode">
+        <svg class="ti-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+        <svg class="ti-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/></svg>
+      </button>
+      <a class="hbtn hbtn-primary hbtn-sm hnav-cta" href="register.html" data-join>
+        Join the club
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ===== Hero ===== -->
+    <section class="hero" id="top">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <svg class="hero-pitch" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect x="40" y="40" width="1120" height="620" rx="4"/>
+        <line x1="600" y1="40" x2="600" y2="660"/>
+        <circle cx="600" cy="350" r="110"/>
+        <circle cx="600" cy="350" r="5" class="dot"/>
+        <rect x="40" y="190" width="170" height="320"/>
+        <rect x="990" y="190" width="170" height="320"/>
+        <rect x="40" y="275" width="60" height="150"/>
+        <rect x="1100" y="275" width="60" height="150"/>
+        <path d="M210 290a80 80 0 0 1 0 120M990 290a80 80 0 0 0 0 120"/>
+      </svg>
+      <div class="hero-word" aria-hidden="true" id="heroWord">KAASC</div>
+
+      <div class="hero-inner">
+        <div class="hero-crest">
+          <img src="kassclogo-web.png" alt="Club crest" width="200" height="289" />
+        </div>
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Official club home</p>
+          <h1 class="hero-title">
+            <span class="ht-main" id="heroMain">KAASC</span>
+            <span class="ht-sub" id="heroSub">Keezhillam</span>
+          </h1>
+          <p class="hero-lead" data-club-tagline>Join our community of members</p>
+          <div class="hero-ctas">
+            <a class="hbtn hbtn-primary hbtn-lg" href="register.html" data-join>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>
+              Become a member
+            </a>
+            <a class="hbtn hbtn-ghost hbtn-lg" href="#squad">
+              Meet the squad
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <dl class="hero-stats" aria-label="Club at a glance">
+        <div class="hstat"><dt>Members</dt><dd data-count="members">—</dd></div>
+        <div class="hstat"><dt>Joined this month</dt><dd data-count="newThisMonth">—</dd></div>
+        <div class="hstat"><dt>Matches played</dt><dd data-count="played">—</dd></div>
+        <div class="hstat"><dt>Wins</dt><dd data-count="wins">—</dd></div>
+      </dl>
+    </section>
+
+    <!-- ===== Matchday ===== -->
+    <section class="hsec" id="matches" aria-labelledby="matchesTitle">
+      <div class="hsec-head reveal">
+        <p class="kicker">Matchday</p>
+        <h2 id="matchesTitle">Next up</h2>
+      </div>
+
+      <div class="match-layout">
+        <article class="next-match reveal" id="nextMatch" aria-live="polite">
+          <div class="nm-skeleton"><span></span><span></span><span></span></div>
+        </article>
+
+        <aside class="season reveal" aria-labelledby="seasonTitle">
+          <h3 id="seasonTitle">Season record</h3>
+          <div class="record" id="record">
+            <div><b data-rec="p">0</b><span>Played</span></div>
+            <div class="r-w"><b data-rec="w">0</b><span>Won</span></div>
+            <div class="r-d"><b data-rec="d">0</b><span>Drawn</span></div>
+            <div class="r-l"><b data-rec="l">0</b><span>Lost</span></div>
+          </div>
+          <div class="goals">
+            <div><span>Goals for</span><b data-rec="gf">0</b></div>
+            <div><span>Goals against</span><b data-rec="ga">0</b></div>
+          </div>
+          <div class="form-guide">
+            <span>Form</span>
+            <ol id="formGuide" aria-label="Last five results"><li class="form-empty">No results yet</li></ol>
+          </div>
+        </aside>
+      </div>
+
+      <div class="fixtures reveal">
+        <div class="ftabs" role="tablist" aria-label="Fixtures and results">
+          <button type="button" role="tab" class="ftab" id="ftab-upcoming" aria-controls="fixtureList" aria-selected="true" data-ftab="upcoming">Upcoming <span id="cntUpcoming">0</span></button>
+          <button type="button" role="tab" class="ftab" id="ftab-results" aria-controls="fixtureList" aria-selected="false" tabindex="-1" data-ftab="results">Results <span id="cntResults">0</span></button>
+        </div>
+        <ul class="fixture-list" id="fixtureList" role="tabpanel" aria-labelledby="ftab-upcoming"></ul>
+      </div>
+    </section>
+
+    <!-- ===== Squad (names only) ===== -->
+    <section class="hsec hsec-alt" id="squad" aria-labelledby="squadTitle">
+      <div class="hsec-head reveal">
+        <p class="kicker">The squad</p>
+        <h2 id="squadTitle">Our members <span class="count-chip" id="squadCount">0</span></h2>
+        <p class="hsec-lead">Every member who wears the crest. Register to see your name here.</p>
+      </div>
+
+      <div class="squad-tools reveal">
+        <label class="hsearch">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="squadSearch" placeholder="Find a member" aria-label="Find a member by name" autocomplete="off" />
+        </label>
+        <div class="az" id="azBar" role="group" aria-label="Jump to letter"></div>
+      </div>
+
+      <ul class="squad-grid" id="squadGrid" aria-live="polite"></ul>
+      <div class="squad-empty" id="squadEmpty" hidden></div>
+      <div class="squad-more">
+        <button type="button" class="hbtn hbtn-ghost" id="squadMore" hidden>Show all members</button>
+      </div>
+    </section>
+
+    <!-- ===== Training ===== -->
+    <section class="hsec" id="training" aria-labelledby="trainingTitle">
+      <div class="hsec-head reveal">
+        <p class="kicker">On the pitch</p>
+        <h2 id="trainingTitle">Training schedule</h2>
+      </div>
+      <ul class="training-grid" id="trainingGrid"></ul>
+    </section>
+
+    <!-- ===== News ===== -->
+    <section class="hsec hsec-alt" id="news" aria-labelledby="newsTitle">
+      <div class="hsec-head reveal">
+        <p class="kicker">Club news</p>
+        <h2 id="newsTitle">Announcements</h2>
+      </div>
+      <div class="news-list" id="newsList"></div>
+      <div class="squad-more">
+        <button type="button" class="hbtn hbtn-ghost" id="newsMore" hidden>Show older news</button>
+      </div>
+    </section>
+
+    <!-- ===== Join ===== -->
+    <section class="join" id="join" aria-labelledby="joinTitle">
+      <div class="join-card reveal">
+        <div class="join-copy">
+          <p class="kicker">Membership</p>
+          <h2 id="joinTitle">Wear the crest.</h2>
+          <p>Become an official member of <span data-club-name>KAASC Keezhillam</span>. It takes about two minutes.</p>
+          <a class="hbtn hbtn-primary hbtn-lg" href="register.html" data-join>
+            Register now
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+        </div>
+        <ol class="steps">
+          <li><b>1</b><div><strong>Fill in your details</strong><span>Name, phone, date of birth and your Aadhaar number.</span></div></li>
+          <li><b>2</b><div><strong>Get your member ID</strong><span>Shown straight away. Keep it for club records.</span></div></li>
+          <li><b>3</b><div><strong>Join the monthly collection</strong><span id="feeText">A small monthly contribution keeps the club running.</span></div></li>
+        </ol>
+        <img class="join-crest" src="kassclogo-web.png" alt="" width="220" height="318" />
+      </div>
+    </section>
+  </main>
+
+  <footer class="hfoot">
+    <div class="hfoot-inner">
+      <div class="hfoot-brand">
+        <img src="kassclogo-web.png" alt="" width="40" height="58" />
+        <div><strong data-club-name>KAASC Keezhillam</strong><span data-club-tagline>Join our community of members</span></div>
+      </div>
+      <nav class="hfoot-links" aria-label="Footer">
+        <a href="#matches">Matches</a>
+        <a href="#squad">Squad</a>
+        <a href="#training">Training</a>
+        <a href="#news">News</a>
+        <a href="register.html" data-join>Register</a>
+        <a href="admin.html">Admin</a>
+      </nav>
+      <p class="hfoot-copy">© <span id="year"></span> <span data-club-name>KAASC Keezhillam</span> · <a href="index.html">Welcome page</a></p>
+    </div>
+  </footer>
+
+  <!-- ===== Phone tab bar ===== -->
+  <nav class="tabbar" aria-label="Quick navigation">
+    <a href="#top" data-spy="top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+    <a href="#matches" data-spy="matches"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 5h-5L8 10z"/></svg>Matches</a>
+    <a href="register.html" class="tabbar-join" data-join aria-label="Join the club"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Join</a>
+    <a href="#squad" data-spy="squad"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></svg>Squad</a>
+    <a href="#news" data-spy="news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/></svg>News</a>
+  </nav>
+
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script src="home.js"></script>
+</body>
+</html>

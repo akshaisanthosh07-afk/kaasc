@@ -5,8 +5,9 @@ There's no database: every registration is saved straight into **Google Sheets**
 
 | File | What it is |
 |---|---|
-| `index.html` | Welcome page (share this link): club logo, **Member Registration** and **Admin Login** buttons |
-| `register.html` | Registration form (Name, Aadhaar, Phone, Date of Birth) |
+| `index.html` | Welcome page (share this link): club logo, **Home** and **Admin Login** buttons |
+| `home.html`, `home.css`, `home.js` | Club home page: next match and countdown, fixtures and results, squad (names only), training, news, and **Become a member** |
+| `register.html` | Registration form (Name, Aadhaar, Phone, Date of Birth). Opens only from the home page |
 | `bg.jpeg` | Welcome background photo |
 | `kassclogo.png` | Original club crest (full size) |
 | `kassclogo-web.png` | Crest cropped and resized for the website (this is what the pages load) |
@@ -84,6 +85,23 @@ The Google Sheet has a second tab, **Monthly Collection**:
 `setup` creates the tab and adds everyone who has already registered.
 
 ---
+
+## Club home page (fixtures, news, training)
+`home.html` is the public club page. Everything on it comes from the Google Sheet, so you update it there; no code changes needed.
+`setup` creates three tabs with the right headers. Add one row per item:
+
+| Tab | Columns | Shown as |
+|---|---|---|
+| **Fixtures** | Date, Time, Opponent, Competition, Venue, Home or Away, Our Score, Their Score, Notes | Upcoming matches (no score yet) with a countdown to the next one. Fill in both scores after the match and it moves to **Results**, the season record and the form guide |
+| **News** | Date, Title, Message | Announcements, newest first. Posts from the last 7 days get a "New" badge |
+| **Training** | Day, Time, Place, Notes | Weekly schedule. Today's session is highlighted |
+
+- Dates: `2026-12-20` or `20/12/2026`. Times: `16:30` or `4:30 PM`. Home or Away: `Home` or `Away`.
+- The **squad** list shows members' **names only**. Member IDs, phone numbers and Aadhaar digits are never sent to the home page.
+- Changes in the sheet show on the home page within about a minute. New registrations show straight away.
+- **Registration opens only from the home page**: anyone who opens `register.html` directly is sent to the home page first.
+
+**Turning it on:** follow "Updating the script" above (paste the new `Code.gs`, run `setup`, deploy a new version). Until then the home page shows "coming soon" messages.
 
 ## Hosting on Vercel
 

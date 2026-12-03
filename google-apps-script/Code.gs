@@ -35,6 +35,16 @@ const C_FIRST_ROW = 3; // row 1 = headers, row 2 = monthly totals, members from 
 const MAX_AMOUNT = 1000000;
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+// Public home page: tabs the admin fills in directly in the sheet (headers are created by `setup`).
+// Only these tabs and members' NAMES are ever sent to the public home page.
+const PUBLIC_TABS = {
+  'Fixtures': ['Date', 'Time', 'Opponent', 'Competition', 'Venue', 'Home or Away', 'Our Score', 'Their Score', 'Notes'],
+  'News': ['Date', 'Title', 'Message'],
+  'Training': ['Day', 'Time', 'Place', 'Notes'],
+};
+const HOME_CACHE_KEY = 'public_home_v1';
+const HOME_CACHE_SECONDS = 60; // edits in the sheet show on the home page within a minute
+
 // Live "already registered?" lookups allowed per minute (all visitors together)
 const CHECK_LIMIT_PER_MINUTE = 60;
 // Wrong admin keys allowed before admin login is locked, and for how long
@@ -54,6 +64,7 @@ function doPost(e) {
     return json({ ok: false, error: 'Invalid request.' });
   }
   try {
+    if (body.action === 'home') return json(publicHome());
     if (body.action === 'check') return json(checkAadhaar(body.aadhaar));
     if (body.action === 'register') return json(register(body.data || {}));
     if (body.action === 'list') return json(listMembers(body.key));
@@ -142,6 +153,7 @@ function register(data) {
     } catch (err) {
       console.error('Collection sync after register: ' + (err && err.message));
     }
+    clearHomeCache(); // the new name shows on the home page straight away
     return { ok: true, memberId: memberId };
   } finally {
     lock.releaseLock();
@@ -184,6 +196,7 @@ function deleteMember(key, id) {
     for (let i = 0; i < ids.length; i++) {
       if (String(ids[i][0]) === id) {
         sheet.deleteRow(i + 2);
+        clearHomeCache();
         return { ok: true };
       }
     }
@@ -445,6 +458,90 @@ function saveCollections(key, edits) {
   }
 }
 
+/* ---------- Public home page ---------- */
+
+/** Creates a public tab with its headers if it doesn't exist yet. */
+function getPublicTab(name) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) sheet = ss.insertSheet(name);
+  if (sheet.getLastRow() === 0) {
+    const headers = PUBLIC_TABS[name];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers])
+      .setFontWeight('bold').setBackground('#0369a1').setFontColor('#ffffff');
+    sheet.setFrozenRows(1);
+    sheet.setColumnWidths(1, headers.length, 140);
+    if (headers[0] === 'Date') sheet.getRange(2, 1, sheet.getMaxRows() - 1, 1).setNumberFormat('yyyy-mm-dd');
+    if (name === 'News') sheet.setColumnWidth(3, 420);
+  }
+  return sheet;
+}
+
+/** Rows of a public tab as objects keyed by header, e.g. { date, time, opponent, ... }. */
+function readPublicTab(name, limit) {
+  const sheet = getPublicTab(name);
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  const headers = PUBLIC_TABS[name];
+  const keys = headers.map(function (h) { return h.toLowerCase().replace(/[^a-z]+(.)/g, function (_, c) { return c.toUpperCase(); }); });
+  const range = sheet.getRange(2, 1, Math.min(last - 1, limit || 200), headers.length);
+  const values = range.getValues();
+  const shown = range.getDisplayValues();
+  const tz = Session.getScriptTimeZone();
+  return values
+    .map(function (row, i) {
+      const o = {};
+      keys.forEach(function (k, j) {
+        const v = row[j];
+        if (k === 'date' && v instanceof Date) o[k] = Utilities.formatDate(v, tz, 'yyyy-MM-dd');
+        else if (k === 'time' && v instanceof Date) o[k] = Utilities.formatDate(v, tz, 'HH:mm');
+        else o[k] = String(shown[i][j]).trim();
+      });
+      return o;
+    })
+    .filter(function (o) { return Object.keys(o).some(function (k) { return o[k]; }); });
+}
+
+/**
+ * Everything the public home page shows: members' names only (never IDs, phones or Aadhaar),
+ * plus the Fixtures, News and Training tabs. Cached for a minute so busy days stay fast.
+ */
+function publicHome() {
+  const cache = CacheService.getScriptCache();
+  const hit = cache.get(HOME_CACHE_KEY);
+  if (hit) return JSON.parse(hit);
+
+  const sheet = getSheet();
+  const last = sheet.getLastRow();
+  const rows = last >= 2 ? sheet.getRange(2, 1, last - 1, 3).getValues() : [];
+  const now = new Date();
+  let newThisMonth = 0;
+  const names = [];
+  rows.forEach(function (r) {
+    if (!String(r[0]).trim() || !String(r[2]).trim()) return;
+    names.push(String(r[2]).trim());
+    const d = r[1] instanceof Date ? r[1] : new Date(r[1]);
+    if (!isNaN(d) && d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()) newThisMonth++;
+  });
+  names.sort(function (a, b) { return a.localeCompare(b); });
+
+  const out = {
+    ok: true,
+    members: names,
+    newThisMonth: newThisMonth,
+    fixtures: readPublicTab('Fixtures', 200),
+    news: readPublicTab('News', 50),
+    training: readPublicTab('Training', 30),
+    updatedAt: now.toISOString(),
+  };
+  try { cache.put(HOME_CACHE_KEY, JSON.stringify(out), HOME_CACHE_SECONDS); } catch (e) { /* too big to cache: fine */ }
+  return out;
+}
+
+function clearHomeCache() {
+  try { CacheService.getScriptCache().remove(HOME_CACHE_KEY); } catch (e) {}
+}
+
 /* ---------- Aadhaar protection ---------- */
 
 /** HMAC-SHA256 of the Aadhaar number with the secret key, as hex. Null if the secret is missing. */
@@ -570,6 +667,10 @@ function setup() {
   } finally {
     lock.releaseLock();
   }
+
+  Object.keys(PUBLIC_TABS).forEach(getPublicTab);
+  clearHomeCache();
+  Logger.log('Home page tabs ready: ' + Object.keys(PUBLIC_TABS).join(', ') + '. Fill them in to show fixtures, news and training.');
   if (!PropertiesService.getScriptProperties().getProperty('ADMIN_KEY')) {
     Logger.log('Now set ADMIN_KEY in Project Settings → Script Properties.');
   }
