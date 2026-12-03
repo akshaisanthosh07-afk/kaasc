@@ -165,13 +165,28 @@ function renderNextMatch(next) {
   }
 }
 
-function renderSeason(results) {
+const RESULT_WORD = { W: "Win", D: "Draw", L: "Loss" };
+/* Season record: worked out from the Fixtures results, but any value filled in on the
+   sheet's Season tab wins (e.g. games played before results were entered here). */
+function renderSeason(results, season) {
   const rec = { p: results.length, w: 0, d: 0, l: 0, gf: 0, ga: 0 };
   results.forEach((r) => { rec[r.res.toLowerCase()]++; rec.gf += r.us; rec.ga += r.them; });
+  const s = season || {};
+  const set = { p: s.played, w: s.won, d: s.drawn, l: s.lost, gf: s.goalsFor, ga: s.goalsAgainst };
+  Object.keys(set).forEach((k) => { const v = num(set[k]); if (v !== null) rec[k] = v; });
   document.querySelectorAll("[data-rec]").forEach((el) => (el.textContent = rec[el.dataset.rec]));
-  const last5 = results.slice(0, 5).reverse();
-  $("formGuide").innerHTML = last5.length
-    ? last5.map((r) => `<li class="${r.res}" title="${escapeHtml(`${r.us}–${r.them} vs ${r.opponent || "opponent"}`)}">${r.res}</li>`).join("")
+
+  // Form: oldest on the left, latest game on the right (last 5)
+  let form = results.slice(0, 5).reverse()
+    .map((r) => ({ res: r.res, tip: `${RESULT_WORD[r.res]} ${r.us}–${r.them} vs ${r.opponent || "opponent"}` }));
+  const typed = String(s.form || "").toUpperCase().match(/[WDL]/g);
+  if (typed) form = typed.slice(-5).map((res) => ({ res, tip: RESULT_WORD[res] }));
+  $("formGuide").innerHTML = form.length
+    ? form.map((f, i) => {
+      const latest = i === form.length - 1;
+      const tip = latest ? `Latest game: ${f.tip}` : f.tip;
+      return `<li class="${f.res}${latest ? " latest" : ""}" title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}">${f.res}</li>`;
+    }).join("")
     : `<li class="form-empty">No results yet</li>`;
   return rec;
 }
@@ -334,7 +349,7 @@ function renderAll() {
   const d = view.data || { members: [], fixtures: [], news: [], training: [], newThisMonth: 0 };
   view.fx = splitFixtures(d.fixtures);
   renderNextMatch(view.fx.upcoming[0]);
-  const rec = renderSeason(view.fx.results);
+  const rec = renderSeason(view.fx.results, d.season);
   renderFixtureList();
   renderAz(d.members || []);
   renderSquad();

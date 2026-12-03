@@ -95,6 +95,7 @@ The Google Sheet has a second tab, **Monthly Collection**:
 | **Fixtures** | Date, Time, Opponent, Competition, Venue, Home or Away, Our Score, Their Score, Notes | Upcoming matches (no score yet) with a countdown to the next one. Fill in both scores after the match and it moves to **Results**, the season record and the form guide |
 | **News** | Date, Title, Message | Announcements, newest first. Posts from the last 7 days get a "New" badge |
 | **Training** | Day, Time, Place, Notes | Weekly schedule. Today's session is highlighted |
+| **Season** | Stat, Value (Played, Won, Drawn, Lost, Goals For, Goals Against, Form) | The season record and form guide. A filled value overrides the figure worked out from Fixtures; leave it blank to use Fixtures. Form is oldest to newest, e.g. `W W W W L` (the last letter is the latest game, shown ringed on the right). `setup` creates it already filled in |
 
 - Dates: `2026-12-20` or `20/12/2026`. Times: `16:30` or `4:30 PM`. Home or Away: `Home` or `Away`.
 - The **squad** list shows members' **names only**. Member IDs, phone numbers and Aadhaar digits are never sent to the home page.
