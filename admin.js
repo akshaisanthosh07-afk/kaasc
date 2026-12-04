@@ -99,8 +99,6 @@ async function loadMembers(key, fromLogin = false) {
     if (!res.ok) throw new Error(res.error || "Could not load members.");
     state.members = (res.members || []).map((m) => ({
       ...m,
-      // Only the last 4 digits are kept (an older script sent the full number: cut it here)
-      aadhaarLast4: onlyDigits(m.aadhaarLast4 ?? m.aadhaar).slice(-4),
       phone: onlyDigits(m.phone),
       age: Number(m.age) || calcAge(m.dob),
     }));
@@ -142,8 +140,7 @@ function visibleMembers() {
     return (
       String(m.name).toLowerCase().includes(q) ||
       String(m.id).toLowerCase().includes(q) ||
-      (qDigits && m.phone.includes(qDigits)) ||
-      ((qDigits.length === 4 || qDigits.length === 12) && m.aadhaarLast4 === qDigits.slice(-4))
+      (qDigits && m.phone.includes(qDigits))
     );
   });
   const dir = state.sortDir === "asc" ? 1 : -1;
@@ -227,9 +224,6 @@ function render() {
           </button>
         </td>
         <td class="m-only" data-label="Member ID">${escapeHtml(m.id)}</td>
-        <td class="mono" data-label="Aadhaar">
-          <span>${escapeHtml(maskAadhaar(m.aadhaarLast4))}</span>
-        </td>
         <td class="mono" data-label="Phone"><a class="tel" href="tel:+91${escapeHtml(m.phone)}">${escapeHtml(formatPhone(m.phone))}</a></td>
         <td data-label="Date of birth">${escapeHtml(formatDate(m.dob))}</td>
         <td data-label="Age"><span class="badge">${isNaN(m.age) ? "—" : m.age}</span></td>
@@ -339,8 +333,8 @@ $("exportBtn").addEventListener("click", () => {
   if (!list.length) return toast("Nothing to export", "error");
   const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const rows = [
-    ["Member ID", "Name", "Aadhaar (last 4)", "Phone", "Date of Birth", "Age", "Registered On"],
-    ...list.map((m) => [m.id, m.name, maskAadhaar(m.aadhaarLast4), "'" + m.phone, m.dob, m.age, new Date(m.timestamp).toLocaleString("en-IN")]),
+    ["Member ID", "Name", "Phone", "Date of Birth", "Age", "Registered On"],
+    ...list.map((m) => [m.id, m.name, "'" + m.phone, m.dob, m.age, new Date(m.timestamp).toLocaleString("en-IN")]),
   ];
   const csv = "﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
   const a = document.createElement("a");
