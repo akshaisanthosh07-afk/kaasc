@@ -18,6 +18,11 @@
   </script>
   <meta name="description" content="Official club portal: club home, squad, fixtures and membership." />
   <link rel="icon" href="kassclogo-web.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="KAASC" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="preload" as="image" href="bg.jpeg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -77,6 +82,13 @@
           Become a member
         </a>
       </div>
+      <div class="install-row">
+        <button type="button" class="install-btn" id="installBtn" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7.5v7M9 11.5l3 3 3-3"/></svg>
+          Install app
+        </button>
+        <p class="install-hint" id="installHint" role="status" hidden></p>
+      </div>
     </section>
 
     <footer class="land-foot">
@@ -88,5 +100,6 @@
   <script src="common.js"></script>
   <script src="theme.js"></script>
   <script src="landing.js"></script>
+  <script src="pwa.js"></script>
 </body>
 </html>
