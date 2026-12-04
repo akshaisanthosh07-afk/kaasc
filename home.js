@@ -1,6 +1,6 @@
 /* Home page: hero, matchday, squad (names only), training, news and joining.
    Data comes from the public `home` action: member names plus the Fixtures, News and
-   Training tabs of the Google Sheet. Nothing private (IDs, phones, Aadhaar) is ever sent here. */
+   Training tabs of the Google Sheet. Nothing private (IDs, phones) is ever sent here. */
 applyBranding();
 
 // Visiting the home page is what unlocks the registration page for this browser tab

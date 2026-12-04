@@ -51,7 +51,7 @@
       <div class="form-card" id="formCard">
         <header class="form-header">
           <h2>Your details</h2>
-          <p>Fill in your details exactly as on your Aadhaar card.</p>
+          <p>Each mobile number can register once.</p>
         </header>
 
         <form id="registerForm" novalidate autocomplete="on">
@@ -67,19 +67,6 @@
               <span class="status-icon" aria-hidden="true"></span>
             </div>
             <p class="msg" id="name-msg"></p>
-          </div>
-
-          <div class="field" data-field="aadhaar">
-            <label for="aadhaar">Aadhaar number</label>
-            <div class="input-wrap">
-              <svg class="input-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h4"/></svg>
-              <input id="aadhaar" name="aadhaar" type="text" inputmode="numeric" placeholder="1234 5678 9012" maxlength="14" required aria-describedby="aadhaar-msg" />
-              <button type="button" class="eye-btn" id="toggleAadhaar" aria-label="Hide Aadhaar number" title="Hide / show">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-              </button>
-              <span class="status-icon" aria-hidden="true"></span>
-            </div>
-            <p class="msg" id="aadhaar-msg"></p>
           </div>
 
           <div class="field" data-field="phone">

@@ -8,7 +8,7 @@ There's no database: every registration is saved straight into **Google Sheets**
 | `index.html`, `landing.js` | Welcome page (share this link): crest, **Enter club home** and **Become a member**, theme switch and admin lock icon |
 | `home.html`, `home.css`, `home.js` | Club home page: next match and countdown, fixtures and results, squad (names only), training, news, and **Become a member**. `home.css` styles the welcome page too |
 | `theme.js` | Light/dark switch shared by the welcome and home pages (dark by default, choice remembered) |
-| `register.html` | Registration form (Name, Aadhaar, Phone, Date of Birth). Opens only from the home page |
+| `register.html` | Registration form (Name, Phone, Date of Birth). Each mobile number can register once. Opens only from the home page |
 | `bg.jpeg` | Welcome background photo |
 | `kassclogo.png` | Original club crest (full size) |
 | `kassclogo-web.png` | Crest cropped and resized for the website (this is what the pages load) |
@@ -32,8 +32,7 @@ Until you connect Google Sheets the site runs in **demo mode**, where data is sa
 2. Delete the code that's there, paste everything from `google-apps-script/Code.gs`, and click **Save**.
 3. Pick `setup` in the function dropdown and click **Run**. Allow the permissions when asked.
    (If you see "Google hasn't verified this app", click *Advanced → Go to project*. It's your own script.)
-   A **Members** tab with headers appears in your sheet, and a secret `AADHAAR_SECRET` is created
-   under Script Properties (see "How Aadhaar numbers are protected" below).
+   A **Members** tab with headers appears in your sheet.
 4. Click **Project Settings** (gear icon) → **Script Properties** → **Add script property**:
    - Property: `ADMIN_KEY`
    - Value: your secret admin key. This is your dashboard password. Never write it in any file in this project.
@@ -57,8 +56,8 @@ That's it. New registrations now show up in the sheet, and `admin.html` reads th
 1. Open your sheet → **Extensions → Apps Script**.
 2. Select all the code in the editor, delete it, paste the new `google-apps-script/Code.gs`, and click **Save**.
 3. Pick `setup` in the function dropdown and click **Run**. It's safe to run every time you update.
-   It creates `AADHAAR_SECRET` if it's missing and converts any old rows that still hold full Aadhaar numbers.
-   Check the log at the bottom says how many rows it converted.
+   On a sheet from before Aadhaar was removed, it deletes the old Aadhaar columns and `AADHAAR_SECRET`.
+   The log at the bottom says how many columns it removed.
 4. **Deploy → Manage deployments** → click the ✏️ pencil → **Version: New version** → **Deploy**.
    Don't choose "New deployment": that creates a different URL.
 
@@ -99,7 +98,7 @@ The Google Sheet has a second tab, **Monthly Collection**:
 | **Season** | Stat, Value (Played, Won, Drawn, Lost, Goals For, Goals Against, Form) | The season record and form guide. A filled value overrides the figure worked out from Fixtures; leave it blank to use Fixtures. Form is oldest to newest, e.g. `W W W W L` (the last letter is the latest game, shown ringed on the right). `setup` creates it already filled in |
 
 - Dates: `2026-12-20` or `20/12/2026`. Times: `16:30` or `4:30 PM`. Home or Away: `Home` or `Away`.
-- The **squad** list shows members' **names only**. Member IDs, phone numbers and Aadhaar digits are never sent to the home page.
+- The **squad** list shows members' **names only**. Member IDs and phone numbers are never sent to the home page.
 - Changes in the sheet show on the home page within about a minute. New registrations show straight away.
 - **Registration opens only from the home page**: anyone who opens `register.html` directly is sent to the home page first.
 
@@ -136,31 +135,22 @@ What the Vercel files do:
 To test locally, open the folder with any static server (for example `npx http-server`). Double-clicking `index.html` also works for a quick look.
 
 ## Privacy and security notes
-- Aadhaar is sensitive personal data, so the full number is **never stored**. See below.
+- The site collects **no Aadhaar data**: only name, mobile number and date of birth.
 - The admin key is checked **on Google's server**, never in the website code, so viewing the page source doesn't reveal it.
 - Keep the Google Sheet **private**. Don't share it with "Anyone with the link".
-- The form checks Aadhaar with the official Verhoeff checksum, so typos are caught. It also blocks duplicate Aadhaar registrations and filters spam bots with a hidden honeypot field.
-
-## How Aadhaar numbers are protected
-The member types their full Aadhaar so it can be checked, but the sheet only keeps:
-- **Aadhaar (last 4):** shown as `XXXX XXXX 1234` on the dashboard and in the CSV export.
-- **Aadhaar Fingerprint:** a code made from the number and the secret `AADHAAR_SECRET` (HMAC-SHA256).
-  The same number always gives the same code, so duplicate registrations are still blocked,
-  but the code can't be turned back into the number.
-
-Nobody, including the admin, can see a member's full Aadhaar after they register.
-
-**Never delete or change `AADHAAR_SECRET`** in Script Properties. Without the same secret,
-existing members can't be matched any more and the same Aadhaar could register twice.
-Anyone with edit access to the Apps Script can read it, so keep that access to trusted people.
-
-Other limits the script applies:
-- The live "already registered?" check allows 60 lookups a minute across all visitors.
-  Past that, the form just skips the early warning; pressing **Register** still blocks duplicates.
+- **Each mobile number can register only once.** The check runs on Google's server when **Register** is pressed,
+  so two family members sharing one phone can't both register. Members who were already in the sheet stay, even if they share a number.
+- The form filters spam bots with a hidden honeypot field.
 - After 5 wrong admin keys, admin login is locked for 15 minutes for everyone.
   To unlock straight away, run `unlockAdmin` from the Apps Script editor.
 
-**After switching an existing sheet over**, old full numbers can still be found in places the script can't clean:
-- **File → Version history** in the sheet. Google doesn't let you delete history, so anyone with
-  edit access can still open older versions. Keep edit access to as few people as possible.
+## Removing Aadhaar from an existing sheet
+Older versions of this site stored the last 4 Aadhaar digits and a fingerprint of the number.
+Follow "Updating the script" above: running `setup` **permanently deletes** the Aadhaar columns
+from the Members tab and removes `AADHAAR_SECRET` from Script Properties.
+
+Old Aadhaar digits can still be found in places the script can't clean:
+- **File → Version history** in the sheet. Google doesn't let you delete history. To get rid of it,
+  use **File → Make a copy** (the copy has no history), paste the script into the copy, deploy it,
+  update `SCRIPT_URL` and `SHEET_URL` in `config.js`, then delete the old sheet.
 - CSV files downloaded before the change. Delete them.

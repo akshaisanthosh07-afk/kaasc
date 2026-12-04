@@ -230,7 +230,6 @@ code { background: rgba(0,0,0,.06); padding: 1px 6px; border-radius: 4px; font-s
   box-shadow: 0 0 0 4px rgba(14, 165, 233, .2);
 }
 .input-wrap input[type="date"] { padding-right: 16px; }
-.input-wrap input.masked { -webkit-text-security: disc; letter-spacing: .1em; }
 
 .input-icon {
   position: absolute; left: 14px; width: 18px; height: 18px;
@@ -248,20 +247,6 @@ code { background: rgba(0,0,0,.06); padding: 1px 6px; border-radius: 4px; font-s
   border-radius: 9px 0 0 9px;
   background: #f1f5f9;
 }
-
-.eye-btn {
-  position: absolute; right: 38px;
-  width: 32px; height: 32px; border: 0; background: none; cursor: pointer;
-  display: grid; place-items: center; border-radius: 8px;
-}
-.eye-btn:hover { background: var(--brand-50); }
-.eye-btn svg { width: 18px; height: 18px; fill: none; stroke: #94a3b8; stroke-width: 2; }
-.eye-btn.off svg { stroke: var(--brand); }
-.eye-btn.off::after {
-  content: ""; position: absolute; width: 20px; height: 2px; background: var(--brand);
-  transform: rotate(-45deg); border-radius: 2px;
-}
-#aadhaar { padding-right: 76px; letter-spacing: .04em; }
 
 .status-icon {
   position: absolute; right: 14px; width: 18px; height: 18px; border-radius: 50%;
@@ -281,14 +266,6 @@ code { background: rgba(0,0,0,.06); padding: 1px 6px; border-radius: 4px; font-s
 .msg { min-height: 18px; margin: 6px 2px 0; font-size: 13px; color: var(--muted); }
 .is-invalid .msg, .consent-msg { color: var(--danger); }
 .is-valid .msg { color: var(--success); }
-
-/* Aadhaar "Checking if already registered…" state */
-.is-checking .msg { color: var(--brand-600); display: flex; align-items: center; gap: 8px; }
-.is-checking .msg::before {
-  content: ""; width: 12px; height: 12px; flex: none; border-radius: 50%;
-  border: 2px solid var(--brand-100); border-top-color: var(--brand);
-  animation: spin .7s linear infinite;
-}
 
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 
@@ -701,6 +678,7 @@ tbody tr:last-child td { border-bottom: 0; }
   .form-card { max-width: 660px; padding: 36px 40px; }
   .form-header h2 { font-size: 26px; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+  .form-grid .field[data-field="name"] { grid-column: 1 / -1; }
   .footer-note { margin-top: 16px; }
 }
 
@@ -718,8 +696,7 @@ tbody tr:last-child td { border-bottom: 0; }
   .footer-note { margin-top: 10px; }
 }
 
-/* Narrower desktops (961–1199px): give the form more width so a full
-   Aadhaar number fits beside the show/hide and tick icons */
+/* Narrower desktops (961–1199px): give the form more width */
 @media (min-width: 961px) and (max-width: 1199px) {
   .page-register { grid-template-columns: minmax(300px, 36%) 1fr; }
   .page-hero { padding-left: 28px; padding-right: 28px; }
