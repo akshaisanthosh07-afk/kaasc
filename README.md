@@ -8,6 +8,8 @@ There's no database: every registration is saved straight into **Google Sheets**
 | `index.html`, `landing.js` | Welcome page (share this link): crest, **Enter club home** and **Become a member**, theme switch and admin lock icon |
 | `home.html`, `home.css`, `home.js` | Club home page: next match and countdown, fixtures and results, squad (names only), training, news, and **Become a member**. `home.css` styles the welcome page too |
 | `theme.js` | Light/dark switch shared by the welcome and home pages (dark by default, choice remembered) |
+| `manifest.webmanifest`, `icons/` | App name, colours and home-screen icons, so phones can install the site as an app |
+| `sw.js`, `pwa.js`, `offline.html` | Offline helper (service worker), the **Install app** button, and the page shown when there's no internet |
 | `register.html` | Registration form (Name, Phone, Date of Birth). Each mobile number can register once. Opens only from the home page |
 | `bg.jpeg` | Welcome background photo |
 | `kassclogo.png` | Original club crest (full size) |
@@ -104,6 +106,24 @@ The Google Sheet has a second tab, **Monthly Collection**:
 
 **Turning it on:** follow "Updating the script" above (paste the new `Code.gs`, run `setup`, deploy a new version). Until then the home page shows "coming soon" messages.
 
+## Install as a phone app
+The site can be installed like an app: it gets the club crest as its icon and opens full screen, without the browser's address bar.
+
+- **Android (Chrome):** open the site and tap **Install app** on the welcome page, or use the menu (⋮) → **Add to Home screen**.
+- **iPhone (Safari):** open the site, tap **Share**, then **Add to Home Screen**. Tapping **Install app** shows the same steps.
+  In other iPhone browsers, the button tells them to open the page in Safari first.
+
+How it behaves:
+- The app is the live website: when you push an update to Vercel, everyone gets it the next time they open the app online.
+- Public pages, styles, scripts, the crest and the photo are saved on the phone, so the app opens quickly and still shows the
+  last version of the home page without internet. Registering, admin and live data always need the internet.
+- **Member data is never saved by the app.** Requests to Google Apps Script always go to the network, and the admin dashboard is never stored.
+- After a big change to the pages, open `sw.js` and change `VERSION` (for example `kaasc-v1` → `kaasc-v2`). Phones then throw away their old saved copies.
+- The **Install app** button only shows on phones and browsers that can install the site, and not when it's already open as the app.
+- Installing needs `https`, which Vercel provides. It won't work from a double-clicked `index.html`.
+
+To list it in the **Google Play Store** later, give your Vercel link to <https://www.pwabuilder.com> and follow its Android steps (Google charges a one-time $25 developer fee).
+
 ## Hosting on Vercel
 
 > **Connect Google Sheets first** (steps above, with `SCRIPT_URL` filled in `config.js`).
@@ -126,7 +146,7 @@ Your link will look like `https://your-project.vercel.app`. Share that link: it 
 You can add your own domain later under **Project → Settings → Domains**.
 
 What the Vercel files do:
-- `vercel.json` adds security headers, hides the admin page from Google search, and caches the photo and logo so the site loads faster on repeat visits.
+- `vercel.json` adds security headers, hides the admin page from Google search, caches the photo and logo so the site loads faster on repeat visits, and makes sure phones always check for a new `sw.js`.
 - `.vercelignore` keeps files that aren't part of the site out of the upload (`bg.html`, `bg_files/`, `google-apps-script/`, the full-size logo).
 - `.gitignore` keeps the same junk files out of GitHub.
 

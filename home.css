@@ -637,6 +637,16 @@ html:has(body.home) { scroll-behavior: smooth; scroll-padding-top: calc(var(--na
 .land .ht-sub { font-size: clamp(30px, 4.4vw, 58px); letter-spacing: .2em; margin-right: -.2em; }
 .land .hero-lead { margin: 14px auto 0; }
 .land .hero-ctas { justify-content: center; margin-top: 24px; }
+/* "Install app" link under the buttons (shown only where the phone can install the site) */
+.install-row { display: flex; flex-direction: column; align-items: center; margin-top: 18px; }
+.install-btn {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 0; border-radius: 999px;
+  background: none; color: var(--h-sky); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer;
+}
+.install-btn:hover { background: var(--h-wash); }
+.install-btn[hidden], .install-hint[hidden] { display: none; }
+.install-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.install-hint { max-width: 300px; margin: 6px 0 0; font-size: 13.5px; color: var(--h-ink-2); }
 
 /* staggered entrance */
 .land-center > * { animation: land-rise .7s cubic-bezier(.2, .8, .2, 1) both; }
