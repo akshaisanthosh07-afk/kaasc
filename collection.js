@@ -4,13 +4,14 @@
   const POLL_MS = 20000;   // how often edits made in the Google Sheet are picked up
   const SAVE_DELAY = 400;  // edits made close together are saved in one request
   const LAYOUT_KEY = "club_col_layout";
+  const SORT_KEY = "club_col_sort";
 
   const col = {
     loaded: false, loading: false,
     months: [],   // [{ key: "2026-12", label: "Dec 2026" }]
     rows: [],     // [{ id, name, active, values: [number | string | null per month] }]
     month: 0,     // selected month (index into months)
-    filter: "all", query: "", layout: "month",
+    filter: "all", query: "", layout: "month", sort: "id",
     queue: new Map(),     // edits waiting to be sent: "id|mi" → { id, mi, amount, prev }
     inflight: new Map(),  // edits being saved right now
     justSaved: new Set(),
@@ -65,7 +66,21 @@
     if (col.filter === "pending") return !paid && r.active;
     return true;
   }
-  const visibleRows = () => col.rows.filter((r) => matchesQuery(r) && matchesFilter(r));
+  /* Sorting. Ties fall back to member ID, so the order never jumps around. Rows aren't re-sorted while
+     editing (refreshRow updates in place); the new order shows on the next full redraw. */
+  const byId = (a, b) => a.id.localeCompare(b.id, "en", { numeric: true });
+  const byName = (a, b) => (a.name || a.id).localeCompare(b.name || b.id, "en", { sensitivity: "base" }) || byId(a, b);
+  const SORTS = {
+    id: byId,
+    name: byName,
+    "name-desc": (a, b) => byName(b, a),
+    pending: (a, b) => Number(isPaid(a.values[col.month])) - Number(isPaid(b.values[col.month])) || byName(a, b),
+    paid: (a, b) => Number(isPaid(b.values[col.month])) - Number(isPaid(a.values[col.month])) || byName(a, b),
+    "month-desc": (a, b) => amountOf(b.values[col.month]) - amountOf(a.values[col.month]) || byName(a, b),
+    "total-desc": (a, b) => rowTotal(b) - rowTotal(a) || byName(a, b),
+    "total-asc": (a, b) => rowTotal(a) - rowTotal(b) || byName(a, b),
+  };
+  const visibleRows = () => col.rows.filter((r) => matchesQuery(r) && matchesFilter(r)).sort(SORTS[col.sort] || byId);
   const pendingRows = (onlySearched) =>
     col.rows.filter((r) => r.active && !isPaid(r.values[col.month]) && (!onlySearched || matchesQuery(r)));
 
@@ -436,6 +451,15 @@
     document.querySelectorAll("#collectPanel [data-filter]").forEach((x) => x.setAttribute("aria-pressed", x === b));
     render(false);
   }));
+
+  const sortSel = $("colSort");
+  function setSort(sort) {
+    col.sort = SORTS[sort] ? sort : "id";
+    sortSel.value = col.sort;
+    try { localStorage.setItem(SORT_KEY, col.sort); } catch {}
+  }
+  sortSel.addEventListener("change", () => { setSort(sortSel.value); render(false); });
+  setSort((() => { try { return localStorage.getItem(SORT_KEY); } catch { return null; } })());
 
   function setLayout(layout) {
     col.layout = layout === "sheet" ? "sheet" : "month";

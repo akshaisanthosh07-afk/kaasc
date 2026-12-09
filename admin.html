@@ -222,6 +222,16 @@
               <button type="button" class="seg-btn" data-filter="pending" aria-pressed="false">Pending <span id="fPending"></span></button>
               <button type="button" class="seg-btn" data-filter="paid" aria-pressed="false">Paid <span id="fPaid"></span></button>
             </div>
+            <select id="colSort" class="col-sort" aria-label="Sort members">
+              <option value="id">Sort: Member ID</option>
+              <option value="name">Name A – Z</option>
+              <option value="name-desc">Name Z – A</option>
+              <option value="pending">Pending first</option>
+              <option value="paid">Paid first</option>
+              <option value="month-desc">This month: highest first</option>
+              <option value="total-desc">Total paid: highest first</option>
+              <option value="total-asc">Total paid: lowest first</option>
+            </select>
             <div class="seg" role="group" aria-label="Layout">
               <button type="button" class="seg-btn" data-layout="month" aria-pressed="true" title="One month, one row per member">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>
