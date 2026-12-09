@@ -959,6 +959,7 @@ tbody tr:last-child td { border-bottom: 0; }
   .col-stats .stat-label { font-size: 12px; }
   .seg { flex: 1; }
   .seg-btn { flex: 1; justify-content: center; padding: 0 6px; }
+  .toolbar .col-sort { flex: 1 1 100%; width: 100%; }
   .col-actions .btn { min-width: 0; padding: 0 8px; font-size: 12.5px; }
   .col-actions .btn svg { display: none; }
 
