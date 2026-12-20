@@ -67,7 +67,7 @@ function demoCollectLoad() {
   try { return JSON.parse(localStorage.getItem(DEMO_COLLECT_KEY)) || { order: [], rows: {} }; } catch { return { order: [], rows: {} }; }
 }
 
-async function demoApi({ action, data, key, id, edits, entry }) {
+async function demoApi({ action, data, key, id, edits, entry, photo }) {
   await new Promise((r) => setTimeout(r, 600)); // simulate network
   const list = demoLoad();
   if (action === "home") {
@@ -80,6 +80,7 @@ async function demoApi({ action, data, key, id, edits, entry }) {
       members: list.map((m) => m.name).sort((a, b) => a.localeCompare(b)),
       newThisMonth: list.filter((m) => { const d = new Date(m.timestamp); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).length,
       fixtures: extra.fixtures || [], news: extra.news || [], training: extra.training || [], season: extra.season || {},
+      gallery: demoGalleryLoad(),
       updatedAt: now.toISOString(),
     };
   }
@@ -175,9 +176,68 @@ async function demoApi({ action, data, key, id, edits, entry }) {
     }
     return { ok: true, entries: fund, collection: { months, totals, paid } };
   }
+  if (["gallery", "uploadPhoto", "updatePhoto", "deletePhoto"].includes(action)) {
+    if (key !== CONFIG.DEMO_ADMIN_KEY) return { ok: false, error: "Invalid admin key." };
+    const photos = demoGalleryLoad();
+    const save = () => {
+      try { localStorage.setItem(DEMO_GALLERY_KEY, JSON.stringify(photos)); return true; }
+      catch { return false; }
+    };
+    if (action === "uploadPhoto") {
+      const p = photo || {};
+      const item = {
+        id: "P-" + Math.random().toString(36).slice(2, 12).toUpperCase(), file: "",
+        src: "data:image/jpeg;base64," + p.data, // demo only: the photo itself lives in this browser
+        album: String(p.album || "Club").slice(0, 40), caption: String(p.caption || "").slice(0, 120),
+        hero: !!p.hero, w: p.w || 0, h: p.h || 0,
+      };
+      photos.unshift(item);
+      if (!save()) return { ok: false, error: "Demo storage is full. Delete some demo photos first." };
+      return { ok: true, photo: item };
+    }
+    if (action === "updatePhoto") {
+      const p = photos.find((x) => x.id === (photo || {}).id);
+      if (!p) return { ok: false, error: "This photo was deleted. Refresh and try again." };
+      for (const k of ["album", "caption", "hero"]) if (photo[k] !== undefined) p[k] = k === "hero" ? !!photo[k] : String(photo[k]);
+      save();
+      return { ok: true };
+    }
+    if (action === "deletePhoto") {
+      const i = photos.findIndex((x) => x.id === id);
+      if (i < 0) return { ok: false, error: "Photo not found. It may already be deleted." };
+      photos.splice(i, 1);
+      save();
+      return { ok: true };
+    }
+    return { ok: true, photos };
+  }
   return { ok: false, error: "Unknown action" };
 }
 const DEMO_FUND_KEY = "club_demo_fund";
+const DEMO_GALLERY_KEY = "club_demo_gallery";
+function demoGalleryLoad() {
+  try { return JSON.parse(localStorage.getItem(DEMO_GALLERY_KEY)) || []; } catch { return []; }
+}
+
+/* ---------- Gallery photos ----------
+   Photos live in Google Drive, shared as "anyone with the link". p.file is the Drive file ID;
+   w is the width to fetch (Google resizes on its side). Demo photos carry their own data in p.src. */
+function photoUrl(p, w) {
+  if (p.src) return p.src;
+  return `https://lh3.googleusercontent.com/d/${encodeURIComponent(p.file)}=w${w}`;
+}
+function photoFallbackUrl(p, w) {
+  if (p.src) return "";
+  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(p.file)}&sz=w${w}`;
+}
+// If the first photo address fails, try Drive's other address once
+document.addEventListener("error", (e) => {
+  const img = e.target;
+  if (img && img.tagName === "IMG" && img.dataset.fallback && !img.dataset.triedFallback) {
+    img.dataset.triedFallback = "1";
+    img.src = img.dataset.fallback;
+  }
+}, true);
 
 /* ---------- Shared UI ---------- */
 function applyBranding() {
