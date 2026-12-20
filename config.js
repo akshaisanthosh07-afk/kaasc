@@ -23,6 +23,9 @@ const CONFIG = {
   FUND_EXPENSE_TYPES: ["Jersey & kit", "Equipment", "Tournament fees", "Ground rent", "Travel",
     "Food & refreshments", "Events & celebrations", "Medical & first aid", "Other expense"],
 
+  // Photo gallery: albums offered when uploading (admins can also type a new one).
+  GALLERY_ALBUMS: ["Team", "Matches", "Training", "Celebrations", "Christmas Carol"],
+
   // Christmas look on the welcome page (snow, lights, Santa hat, greeting).
   // "auto" = on from 1 December to 6 January, true = always on, false = off.
   CHRISTMAS_THEME: "auto",

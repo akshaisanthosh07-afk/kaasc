@@ -326,6 +326,7 @@ function renderAll() {
   renderSquad();
   renderTraining(d.training || []);
   renderNews();
+  window.dispatchEvent(new CustomEvent("home:data", { detail: d }));
   setStats(view.data ? { members: (d.members || []).length, newThisMonth: d.newThisMonth || 0, played: rec.p, wins: rec.w } : {});
   // Content above may have grown: land on the section in the link (e.g. home.html#join) once
   if (!view.jumped && location.hash.length > 1) {
@@ -385,7 +386,7 @@ if ("IntersectionObserver" in window) {
     if (!e.isIntersecting) return;
     document.querySelectorAll("[data-spy]").forEach((a) => a.classList.toggle("active", a.dataset.spy === e.target.id));
   }), { rootMargin: "-45% 0px -50% 0px" });
-  ["top", "matches", "squad", "training", "news", "join"].forEach((id) => $(id) && spy.observe($(id)));
+  ["top", "matches", "squad", "training", "news", "gallery", "join"].forEach((id) => $(id) && spy.observe($(id)));
 } else {
   document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
 }

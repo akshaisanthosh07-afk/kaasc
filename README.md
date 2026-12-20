@@ -15,9 +15,11 @@ There's no database: every registration is saved straight into **Google Sheets**
 | `bg.jpeg` | Welcome background photo |
 | `kassclogo.png` | Original club crest (full size) |
 | `kassclogo-web.png` | Crest cropped and resized for the website (this is what the pages load) |
-| `admin.html` | Admin dashboard: members (stats, search, sort, filter, CSV export), monthly collection and club fund |
+| `admin.html` | Admin dashboard: members (stats, search, sort, filter, CSV export), monthly collection, club fund and gallery |
 | `collection.js` | Monthly collection tab of the dashboard (reads and edits the "Monthly Collection" sheet) |
 | `fund.js` | Club fund tab of the dashboard: balance, income and expenses (reads and edits the "Club Fund" sheet) |
+| `gallery-admin.js` | Gallery tab of the dashboard: upload, caption, star for the slideshow, delete photos |
+| `gallery-home.js` | Home page photos: hero slideshow, Gallery section and the full-screen photo viewer |
 | `config.js` | **The only file you need to edit** |
 | `google-apps-script/Code.gs` | Backend code you paste into Google Sheets |
 
@@ -106,6 +108,22 @@ The types offered in the dashboard are `FUND_INCOME_TYPES` and `FUND_EXPENSE_TYP
 **Turning it on:** follow "Updating the script" above (paste the new `Code.gs`, run `setup`, deploy a new version).
 Until then the tab says the script needs updating.
 
+## Photo gallery and hero slideshow
+Admins upload team and event photos from the **Gallery** tab of the dashboard. They appear on the home page straight away.
+
+- **Add photos:** drop photos on the box (or tap it to pick from the phone), choose an **album or event** (e.g. *Matches*, *Keezhillam Cup 2026*), add a caption if you like, and tap **Upload**. Many photos can go in one batch.
+- Photos are **shrunk in the browser before uploading** (2000 px on the longest side, JPEG), so a 10 MB phone photo uploads as about 0.5–1 MB.
+- **Slideshow:** tick *Slideshow* when uploading, or tap the ★ on a photo later. Starred photos play at the top of the home page with a slow zoom and crossfade (the 8 newest). With no starred photos, the hero keeps `bg.jpeg`.
+- **Edit or delete:** tap a photo to change its caption or album, or to delete it (tap delete twice). Deleting moves the file to the Drive bin.
+- The home page **Gallery** section appears once there is at least one photo: album filters, a tiled grid with hover effects, and a full-screen viewer (arrows, keyboard, swipe on phones, swipe down to close).
+- The albums offered when uploading are `GALLERY_ALBUMS` in `config.js`. You can type any other name too.
+
+Where photos are kept: a **KAASC Gallery** folder in the Google Drive of the account that owns the script, shared as *anyone with the link can view* (so the website can show them), and a **Gallery** tab in the sheet (Photo ID, Drive File ID, Album, Caption, Show in Hero, Width, Height, Added On). You can change the album, caption or Show in Hero there too; changes show on the website within a minute.
+
+**Turning it on:** follow "Updating the script" above (paste the new `Code.gs`, run `setup`, deploy a new version).
+This time Google asks for **one more permission: Google Drive**, which is needed to save the photos. Allow it.
+`setup` creates the Gallery tab and the Drive folder, and the log shows the folder link. Until the script is updated, the tab says it needs updating.
+
 ---
 
 ## Club home page (fixtures, news, training)
@@ -183,6 +201,8 @@ To test locally, open the folder with any static server (for example `npx http-s
 - The form filters spam bots with a hidden honeypot field.
 - After 5 wrong admin keys, admin login is locked for 15 minutes for everyone.
   To unlock straight away, run `unlockAdmin` from the Apps Script editor.
+- **Gallery photos are public.** Anyone visiting the home page can see and save them. Only upload photos the people in them are happy to share,
+  ask a parent before posting photos of children, and don't put children's full names in captions. Only admins can upload, edit or delete photos.
 
 ## Removing Aadhaar from an existing sheet
 Older versions of this site stored the last 4 Aadhaar digits and a fingerprint of the number.

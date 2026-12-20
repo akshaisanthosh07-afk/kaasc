@@ -5,7 +5,7 @@
    straight to the network) and the admin dashboard.
 
    After changing any page, bump VERSION so phones drop the old copies. */
-const VERSION = "kaasc-v2";
+const VERSION = "kaasc-v3";
 const CORE = [
   "/",
   "/index.html",
@@ -22,13 +22,14 @@ const CORE = [
   "/christmas.js",
   "/christmas.css",
   "/home.js",
+  "/gallery-home.js",
   "/register.js",
   "/kassclogo-web.png",
   "/bg.jpeg",
   "/icons/icon-192.png",
 ];
 // Never cached: the admin dashboard always comes fresh from the server
-const NEVER_CACHE = ["/admin.html", "/admin.js", "/collection.js", "/fund.js"];
+const NEVER_CACHE = ["/admin.html", "/admin.js", "/collection.js", "/fund.js", "/gallery-admin.js"];
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", (event) => {

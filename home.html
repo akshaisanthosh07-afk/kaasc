@@ -46,6 +46,7 @@
         <a href="#squad" data-spy="squad">Squad</a>
         <a href="#training" data-spy="training">Training</a>
         <a href="#news" data-spy="news">News</a>
+        <a href="#gallery" data-spy="gallery" data-gallery-link hidden>Gallery</a>
         <a href="#join" data-spy="join">Join</a>
       </nav>
       <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="Switch to light mode" title="Switch to light mode">
@@ -195,6 +196,20 @@
       </div>
     </section>
 
+    <!-- ===== Gallery (shown once photos are added in the dashboard) ===== -->
+    <section class="hsec" id="gallery" aria-labelledby="galleryTitle" hidden>
+      <div class="hsec-head reveal">
+        <p class="kicker">Gallery</p>
+        <h2 id="galleryTitle">Moments <span class="count-chip" id="galleryCount">0</span></h2>
+        <p class="hsec-lead">Match days, team photos and club events.</p>
+      </div>
+      <div class="gal-albums reveal" id="galAlbums" role="group" aria-label="Albums"></div>
+      <div class="gal-grid" id="galGrid"></div>
+      <div class="squad-more">
+        <button type="button" class="hbtn hbtn-ghost" id="galMore" hidden>Show more photos</button>
+      </div>
+    </section>
+
     <!-- ===== Join ===== -->
     <section class="join" id="join" aria-labelledby="joinTitle">
       <div class="join-card reveal">
@@ -228,6 +243,7 @@
         <a href="#squad">Squad</a>
         <a href="#training">Training</a>
         <a href="#news">News</a>
+        <a href="#gallery" data-gallery-link hidden>Gallery</a>
         <a href="register.html" data-join>Register</a>
         <a href="admin.html">Admin</a>
       </nav>
@@ -244,10 +260,26 @@
     <a href="#news" data-spy="news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"/></svg>News</a>
   </nav>
 
+  <!-- ===== Photo viewer ===== -->
+  <dialog class="lb" id="lightbox" aria-label="Photo viewer">
+    <div class="lb-stage" id="lbStage">
+      <img id="lbImg" alt="" referrerpolicy="no-referrer" />
+      <span class="lb-spin" aria-hidden="true"></span>
+    </div>
+    <div class="lb-bar">
+      <div class="lb-text"><strong id="lbCap"></strong><small id="lbAlbum"></small></div>
+      <span class="lb-count" id="lbCount"></span>
+    </div>
+    <button type="button" class="lb-btn lb-close" id="lbClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button type="button" class="lb-btn lb-prev" id="lbPrev" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+    <button type="button" class="lb-btn lb-next" id="lbNext" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+  </dialog>
+
   <script src="config.js"></script>
   <script src="common.js"></script>
   <script src="theme.js"></script>
   <script src="home.js"></script>
+  <script src="gallery-home.js"></script>
   <script src="pwa.js"></script>
 </body>
 </html>

@@ -56,7 +56,7 @@ function showDashboard() {
 }
 
 /* ---------- Tabs: Members | Monthly collection | Club fund ---------- */
-const TABS = ["members", "collection", "fund"];
+const TABS = ["members", "collection", "fund", "gallery"];
 const tabFromHash = () => { const h = location.hash.slice(1); return TABS.includes(h) ? h : "members"; };
 let currentTab = "members";
 
@@ -72,6 +72,7 @@ function showTab(name, focus = false) {
   $("membersView").hidden = name !== "members";
   $("collectView").hidden = name !== "collection";
   $("fundView").hidden = name !== "fund";
+  $("galleryView").hidden = name !== "gallery";
   history.replaceState(null, "", name === "members" ? location.pathname + location.search : "#" + name);
   window.dispatchEvent(new CustomEvent("admin:tab", { detail: name }));
 }

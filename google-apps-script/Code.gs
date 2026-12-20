@@ -36,6 +36,15 @@ const FUND_SHEET = 'Club Fund';
 const FUND_HEADERS = ['Entry ID', 'Date', 'Type', 'Category', 'Note', 'Amount', 'Added On'];
 const FUND_MAX_ROWS = 5000;
 
+// Photo gallery: admins upload photos from the dashboard. Each photo is saved in a Google Drive
+// folder (shared as "anyone with the link can view") and listed in the Gallery tab.
+// Photos marked "Show in Hero" play as the slideshow at the top of the home page.
+const GALLERY_SHEET = 'Gallery';
+const GALLERY_HEADERS = ['Photo ID', 'Drive File ID', 'Album', 'Caption', 'Show in Hero', 'Width', 'Height', 'Added On'];
+const GALLERY_FOLDER_NAME = 'KAASC Gallery';
+const GALLERY_MAX_BYTES = 6 * 1024 * 1024; // the dashboard shrinks photos to well under this
+const GALLERY_MAX_PHOTOS = 1500;
+
 // Public home page: tabs the admin fills in directly in the sheet (headers are created by `setup`).
 // Only these tabs and members' NAMES are ever sent to the public home page.
 const PUBLIC_TABS = {
@@ -86,6 +95,10 @@ function doPost(e) {
     if (body.action === 'fund') return json(listFund(body.key));
     if (body.action === 'saveFund') return json(saveFund(body.key, body.entry));
     if (body.action === 'deleteFund') return json(deleteFund(body.key, body.id));
+    if (body.action === 'gallery') return json(listGallery(body.key));
+    if (body.action === 'uploadPhoto') return json(uploadPhoto(body.key, body.photo));
+    if (body.action === 'updatePhoto') return json(updatePhoto(body.key, body.photo));
+    if (body.action === 'deletePhoto') return json(deletePhoto(body.key, body.id));
     return json({ ok: false, error: 'Unknown action.' });
   } catch (err) {
     console.error(err && err.message); // never log request bodies: they contain personal details
@@ -627,6 +640,164 @@ function fundRow(sheet, id) {
   return 0;
 }
 
+/* ---------- Photo gallery ---------- */
+
+function getGallerySheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(GALLERY_SHEET);
+  if (!sheet) sheet = ss.insertSheet(GALLERY_SHEET);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, GALLERY_HEADERS.length).setValues([GALLERY_HEADERS])
+      .setFontWeight('bold').setBackground('#0369a1').setFontColor('#ffffff');
+    sheet.setFrozenRows(1);
+    sheet.setColumnWidths(1, GALLERY_HEADERS.length, 130);
+    sheet.setColumnWidth(2, 280);
+    sheet.setColumnWidth(4, 320);
+    sheet.getRange(2, 5, sheet.getMaxRows() - 1, 1).insertCheckboxes();
+  }
+  return sheet;
+}
+
+/** The Drive folder that holds the photos. Created on first use; its ID is kept in Script Properties. */
+function getGalleryFolder() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('GALLERY_FOLDER_ID');
+  if (id) {
+    try {
+      const f = DriveApp.getFolderById(id);
+      if (!f.isTrashed()) return f;
+    } catch (err) { /* deleted: make a new one */ }
+  }
+  const folder = DriveApp.createFolder(GALLERY_FOLDER_NAME);
+  props.setProperty('GALLERY_FOLDER_ID', folder.getId());
+  return folder;
+}
+
+const isTrue = function (v) { return v === true || /^(true|yes|y|1|✓)$/i.test(String(v).trim()); };
+
+/** Every photo, newest first: [{ id, file, album, caption, hero, w, h }] */
+function readGallery() {
+  const sheet = getGallerySheet();
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  return sheet.getRange(2, 1, last - 1, GALLERY_HEADERS.length).getValues()
+    .filter(function (r) { return String(r[0]).trim() && String(r[1]).trim(); })
+    .map(function (r) {
+      return {
+        id: String(r[0]).trim(),
+        file: String(r[1]).trim(),
+        album: String(r[2]).trim() || 'Club',
+        caption: String(r[3]).trim(),
+        hero: isTrue(r[4]),
+        w: Number(r[5]) || 0,
+        h: Number(r[6]) || 0,
+      };
+    })
+    .reverse();
+}
+
+function listGallery(key) {
+  const denied = checkAdmin(key);
+  if (denied) return denied;
+  return { ok: true, photos: readGallery() };
+}
+
+/** photo = { data: base64 JPEG, album, caption, hero, w, h }. Saves it to Drive and lists it. */
+function uploadPhoto(key, photo) {
+  const denied = checkAdmin(key);
+  if (denied) return denied;
+  photo = photo || {};
+  const data = String(photo.data || '');
+  if (!data) return { ok: false, error: 'No photo received.' };
+  if (data.length * 0.75 > GALLERY_MAX_BYTES) return { ok: false, error: 'This photo is too large.' };
+  let bytes;
+  try { bytes = Utilities.base64Decode(data); } catch (err) { return { ok: false, error: 'This photo could not be read.' }; }
+  // JPEG files start with FF D8 FF (the dashboard always sends JPEG)
+  if (bytes.length < 4 || bytes[0] !== -1 || bytes[1] !== -40 || bytes[2] !== -1) {
+    return { ok: false, error: 'Only photos (JPEG) can be uploaded.' };
+  }
+  const album = plainText(photo.album, 40) || 'Club';
+  const caption = plainText(photo.caption, 120);
+  const w = Math.max(0, Math.min(10000, Math.round(Number(photo.w) || 0)));
+  const h = Math.max(0, Math.min(10000, Math.round(Number(photo.h) || 0)));
+
+  if (getGallerySheet().getLastRow() > GALLERY_MAX_PHOTOS) {
+    return { ok: false, error: 'The gallery is full (' + GALLERY_MAX_PHOTOS + ' photos). Delete some old ones first.' };
+  }
+  const id = 'P-' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toUpperCase();
+  const file = getGalleryFolder().createFile(Utilities.newBlob(bytes, 'image/jpeg', id + '.jpg'));
+  try {
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (err) {
+    file.setTrashed(true);
+    return { ok: false, error: 'Google Drive would not share the photo publicly. Check the Drive sharing settings of the club account.' };
+  }
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    getGallerySheet().appendRow([id, file.getId(), album, caption, !!photo.hero, w, h, new Date()]);
+  } finally {
+    lock.releaseLock();
+  }
+  clearHomeCache();
+  return { ok: true, photo: { id: id, file: file.getId(), album: album, caption: caption, hero: !!photo.hero, w: w, h: h } };
+}
+
+/** Changes a photo's album, caption or hero setting. */
+function updatePhoto(key, photo) {
+  const denied = checkAdmin(key);
+  if (denied) return denied;
+  photo = photo || {};
+  const id = String(photo.id || '').trim();
+  if (!id) return { ok: false, error: 'No photo selected.' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = getGallerySheet();
+    const row = galleryRow(sheet, id);
+    if (!row) return { ok: false, error: 'This photo was deleted. Refresh and try again.' };
+    if (photo.album !== undefined) sheet.getRange(row, 3).setValue(plainText(photo.album, 40) || 'Club');
+    if (photo.caption !== undefined) sheet.getRange(row, 4).setValue(plainText(photo.caption, 120));
+    if (photo.hero !== undefined) sheet.getRange(row, 5).setValue(!!photo.hero);
+  } finally {
+    lock.releaseLock();
+  }
+  clearHomeCache();
+  return { ok: true };
+}
+
+/** Removes a photo from the gallery and moves its file to the Drive bin. */
+function deletePhoto(key, id) {
+  const denied = checkAdmin(key);
+  if (denied) return denied;
+  id = String(id || '').trim();
+  if (!id) return { ok: false, error: 'No photo selected.' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let fileId;
+  try {
+    const sheet = getGallerySheet();
+    const row = galleryRow(sheet, id);
+    if (!row) return { ok: false, error: 'Photo not found. It may already be deleted.' };
+    fileId = String(sheet.getRange(row, 2).getValue()).trim();
+    sheet.deleteRow(row);
+  } finally {
+    lock.releaseLock();
+  }
+  try { if (fileId) DriveApp.getFileById(fileId).setTrashed(true); } catch (err) { /* already gone */ }
+  clearHomeCache();
+  return { ok: true };
+}
+
+function galleryRow(sheet, id) {
+  const last = sheet.getLastRow();
+  if (last < 2) return 0;
+  const ids = sheet.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) if (String(ids[i][0]).trim() === id) return i + 2;
+  return 0;
+}
+
 /* ---------- Public home page ---------- */
 
 /** Creates a public tab with its headers if it doesn't exist yet. */
@@ -738,6 +909,7 @@ function publicHome() {
     news: readPublicTab('News', 50),
     training: readPublicTab('Training', 30),
     season: readSeason(),
+    gallery: readGallery().slice(0, 400), // photos only: file IDs, albums and captions
     updatedAt: now.toISOString(),
   };
   try { cache.put(HOME_CACHE_KEY, JSON.stringify(out), HOME_CACHE_SECONDS); } catch (e) { /* too big to cache: fine */ }
@@ -833,6 +1005,10 @@ function setup() {
 
   getFundSheet();
   Logger.log('"' + FUND_SHEET + '" tab ready for club income and expenses.');
+
+  getGallerySheet();
+  const folder = getGalleryFolder();
+  Logger.log('"' + GALLERY_SHEET + '" tab ready. Photos are saved in the Drive folder "' + folder.getName() + '": ' + folder.getUrl());
 
   Object.keys(PUBLIC_TABS).forEach(getPublicTab);
   getSeasonTab();
