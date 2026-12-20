@@ -5,7 +5,7 @@
    straight to the network) and the admin dashboard.
 
    After changing any page, bump VERSION so phones drop the old copies. */
-const VERSION = "kaasc-v1";
+const VERSION = "kaasc-v2";
 const CORE = [
   "/",
   "/index.html",
@@ -19,6 +19,8 @@ const CORE = [
   "/theme.js",
   "/pwa.js",
   "/landing.js",
+  "/christmas.js",
+  "/christmas.css",
   "/home.js",
   "/register.js",
   "/kassclogo-web.png",

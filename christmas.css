@@ -1,0 +1,62 @@
+/* Christmas look for the welcome page. Only applies when christmas.js adds the "xmas" class. */
+.xmas {
+  --x-red: #ef4444; --x-red-2: #b91c1c; --x-green: #22c55e; --x-gold: #fbbf24; --x-fur: #ffffff;
+}
+
+/* warm red and green glows over the stadium photo */
+.xmas .land::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(600px 420px at 12% 18%, rgba(239, 68, 68, .16), transparent 70%),
+    radial-gradient(640px 460px at 90% 85%, rgba(34, 197, 94, .13), transparent 70%);
+}
+:root[data-theme="light"] .xmas .land::after {
+  background:
+    radial-gradient(600px 420px at 12% 18%, rgba(239, 68, 68, .1), transparent 70%),
+    radial-gradient(640px 460px at 90% 85%, rgba(34, 197, 94, .09), transparent 70%);
+}
+
+/* ---------- String of lights ---------- */
+.xmas-lights { position: absolute; left: 0; top: 0; width: 100%; height: 44px; pointer-events: none; z-index: 1; overflow: visible; }
+.xmas .land-top { padding-top: 40px; }
+.xmas-lights .wire { fill: none; stroke: rgba(255, 255, 255, .35); stroke-width: 1.4; }
+:root[data-theme="light"] .xmas-lights .wire { stroke: rgba(8, 47, 73, .35); }
+.xmas-lights .cap { fill: #64748b; }
+.xmas-lights .bulb { animation: twinkle 2.4s ease-in-out infinite; }
+.b-red   .glass { fill: var(--x-red);   filter: drop-shadow(0 0 5px var(--x-red)); }
+.b-gold  .glass { fill: var(--x-gold);  filter: drop-shadow(0 0 5px var(--x-gold)); }
+.b-green .glass { fill: var(--x-green); filter: drop-shadow(0 0 5px var(--x-green)); }
+.b-sky   .glass { fill: var(--h-sky);   filter: drop-shadow(0 0 5px var(--h-sky)); }
+@keyframes twinkle { 50% { opacity: .35; } }
+
+/* ---------- Santa hat on the crest ---------- */
+.xmas-crest { position: relative; display: block; animation: float 7s ease-in-out infinite; }
+.xmas .hero-crest img { animation: none; }
+.xmas-hat {
+  position: absolute; left: -16%; top: -30%; width: 74%; height: auto;
+  transform: rotate(-16deg); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .4));
+}
+.hat-red { fill: var(--x-red); }
+.hat-shade { fill: var(--x-red-2); }
+.hat-fur { fill: var(--x-fur); }
+:root[data-theme="light"] .hat-fur { fill: #ffffff; stroke: rgba(8, 47, 73, .12); stroke-width: 1; }
+.xmas .land .hero-crest { margin-top: 10px; }
+
+/* ---------- Greeting ---------- */
+.xmas .eyebrow { color: var(--h-strong); border-color: rgba(239, 68, 68, .35); background: rgba(239, 68, 68, .1); }
+.xmas .live-dot { background: var(--x-red); animation: xmas-dot 2s infinite; }
+@keyframes xmas-dot {
+  0%, 49% { background: var(--x-red); box-shadow: 0 0 8px var(--x-red); }
+  50%, 100% { background: var(--x-green); box-shadow: 0 0 8px var(--x-green); }
+}
+
+/* ---------- Snow ---------- */
+.xmas-snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+
+@media (max-width: 640px) {
+  .xmas .land-top { padding-top: 34px; }
+  .xmas-lights { height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-lights .bulb, .xmas-crest, .xmas .live-dot { animation: none; }
+}
