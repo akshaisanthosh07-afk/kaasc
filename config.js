@@ -17,6 +17,10 @@ const CONFIG = {
   // Any other amount can still be typed for each member.
   MONTHLY_AMOUNT: 50,
 
+  // Christmas look on the welcome page (snow, lights, Santa hat, greeting).
+  // "auto" = on from 1 December to 6 January, true = always on, false = off.
+  CHRISTMAS_THEME: "auto",
+
   // Optional: link to your Google Sheet, shown as a button in the admin dashboard
   SHEET_URL: "https://docs.google.com/spreadsheets/d/1k3YcJZ8ZcghMXN4sTlR1lvsWYGVTRVUmTOIF22CeaMs/edit",
 

@@ -8,6 +8,7 @@ There's no database: every registration is saved straight into **Google Sheets**
 | `index.html`, `landing.js` | Welcome page (share this link): crest, **Enter club home** and **Become a member**, theme switch and admin lock icon |
 | `home.html`, `home.css`, `home.js` | Club home page: next match and countdown, fixtures and results, squad (names only), training, news, and **Become a member**. `home.css` styles the welcome page too |
 | `theme.js` | Light/dark switch shared by the welcome and home pages (dark by default, choice remembered) |
+| `christmas.js`, `christmas.css` | Christmas look on the welcome page: snow, twinkling lights, a Santa hat on the crest and a "Merry Christmas" / "Happy New Year" greeting. On by itself from 1 December to 6 January; set `CHRISTMAS_THEME` in `config.js` to `true` (always) or `false` (never) |
 | `manifest.webmanifest`, `icons/` | App name, colours and home-screen icons, so phones can install the site as an app |
 | `sw.js`, `pwa.js`, `offline.html` | Offline helper (service worker), the **Install app** button, and the page shown when there's no internet |
 | `register.html` | Registration form (Name, Phone, Date of Birth). Each mobile number can register once. Opens only from the home page |
