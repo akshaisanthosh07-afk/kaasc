@@ -30,6 +30,12 @@ const C_FIRST_ROW = 3; // row 1 = headers, row 2 = monthly totals, members from 
 const MAX_AMOUNT = 1000000;
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+// Club fund: one row per income or expense, added from the admin dashboard (or typed in the sheet).
+// Monthly collection money is NOT entered here: the dashboard adds it from the Monthly Collection tab.
+const FUND_SHEET = 'Club Fund';
+const FUND_HEADERS = ['Entry ID', 'Date', 'Type', 'Category', 'Note', 'Amount', 'Added On'];
+const FUND_MAX_ROWS = 5000;
+
 // Public home page: tabs the admin fills in directly in the sheet (headers are created by `setup`).
 // Only these tabs and members' NAMES are ever sent to the public home page.
 const PUBLIC_TABS = {
@@ -77,6 +83,9 @@ function doPost(e) {
     if (body.action === 'delete') return json(deleteMember(body.key, body.id));
     if (body.action === 'collections') return json(listCollections(body.key));
     if (body.action === 'saveCollections') return json(saveCollections(body.key, body.edits));
+    if (body.action === 'fund') return json(listFund(body.key));
+    if (body.action === 'saveFund') return json(saveFund(body.key, body.entry));
+    if (body.action === 'deleteFund') return json(deleteFund(body.key, body.id));
     return json({ ok: false, error: 'Unknown action.' });
   } catch (err) {
     console.error(err && err.message); // never log request bodies: they contain personal details
@@ -441,6 +450,183 @@ function saveCollections(key, edits) {
   }
 }
 
+/* ---------- Club fund ---------- */
+
+function getFundSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(FUND_SHEET);
+  if (!sheet) sheet = ss.insertSheet(FUND_SHEET);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, FUND_HEADERS.length).setValues([FUND_HEADERS])
+      .setFontWeight('bold').setBackground('#0369a1').setFontColor('#ffffff');
+    sheet.setFrozenRows(1);
+    sheet.setColumnWidths(1, FUND_HEADERS.length, 130);
+    sheet.setColumnWidth(5, 320);
+    sheet.getRange(2, 2, sheet.getMaxRows() - 1, 1).setNumberFormat('yyyy-mm-dd');
+    sheet.getRange(2, 6, sheet.getMaxRows() - 1, 1).setNumberFormat('#,##0');
+    sheet.getRange(2, 3, sheet.getMaxRows() - 1, 1).setDataValidation(
+      SpreadsheetApp.newDataValidation().requireValueInList(['Income', 'Expense'], true).setAllowInvalid(false).build());
+  }
+  return sheet;
+}
+
+/** Sheet text can't start a formula: a leading = + - @ is kept as plain text. */
+function plainText(s, max) {
+  s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, max);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+
+function fundDate(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const s = String(v || '').trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/); // 24/12/2026
+  if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  return '';
+}
+
+function fundType(v) {
+  const s = String(v || '').trim().toLowerCase();
+  if (s.indexOf('exp') === 0) return 'expense';
+  if (s.indexOf('inc') === 0) return 'income';
+  return '';
+}
+
+/** Total collected per month from the Monthly Collection tab: { '2026-12': 2750, ... } */
+function collectionMonthTotals() {
+  const sheet = getCollectionSheet();
+  const layout = collectionLayout(sheet);
+  const last = sheet.getLastRow();
+  const totals = {};
+  const paid = {};
+  layout.months.forEach(function (m) { totals[m.key] = 0; });
+  if (last < C_FIRST_ROW) return { totals: totals, paid: paid };
+  const data = sheet.getRange(C_FIRST_ROW, 1, last - C_FIRST_ROW + 1, layout.lastCol).getValues();
+  data.forEach(function (r) {
+    if (!String(r[layout.idCol - 1]).trim()) return;
+    layout.months.forEach(function (m) {
+      const v = collectionCell(r[m.col - 1]);
+      if (typeof v === 'number' && v > 0) { totals[m.key] += v; paid[m.key] = (paid[m.key] || 0) + 1; }
+    });
+  });
+  return { totals: totals, paid: paid };
+}
+
+/** Every fund entry, plus monthly collection totals. Gives an Entry ID to rows typed in the sheet without one. */
+function listFund(key) {
+  const denied = checkAdmin(key);
+  if (denied) return denied;
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let rows;
+  try {
+    const sheet = getFundSheet();
+    const last = sheet.getLastRow();
+    rows = last >= 2 ? sheet.getRange(2, 1, last - 1, FUND_HEADERS.length).getValues() : [];
+    rows.forEach(function (r, i) {
+      if (!String(r[0]).trim() && (r[2] || r[5])) {
+        r[0] = newFundId();
+        sheet.getRange(i + 2, 1).setValue(r[0]);
+      }
+    });
+  } finally {
+    lock.releaseLock();
+  }
+
+  const entries = [];
+  rows.forEach(function (r) {
+    const type = fundType(r[2]);
+    const amount = collectionCell(r[5]);
+    if (!type || typeof amount !== 'number' || !(amount > 0)) return; // skip blank or half-typed rows
+    entries.push({
+      id: String(r[0]).trim(),
+      date: fundDate(r[1]),
+      type: type,
+      category: String(r[3]).trim() || (type === 'income' ? 'Other income' : 'Other expense'),
+      note: String(r[4]).trim(),
+      amount: amount,
+    });
+  });
+
+  let collection = { months: [], totals: {}, paid: {} };
+  try {
+    const c = collectionMonthTotals();
+    collection = { months: collectionMonths(), totals: c.totals, paid: c.paid };
+  } catch (err) { /* no collection tab yet: the fund still works */ }
+  return { ok: true, entries: entries, collection: collection };
+}
+
+function newFundId() {
+  return 'F-' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toUpperCase();
+}
+
+/** Adds an entry, or updates it when entry.id is given. */
+function saveFund(key, entry) {
+  const denied = checkAdmin(key);
+  if (denied) return denied;
+  entry = entry || {};
+  const type = fundType(entry.type);
+  const amount = Number(entry.amount);
+  const date = fundDate(entry.date);
+  const category = plainText(entry.category, 40);
+  const note = plainText(entry.note, 200);
+  if (!type) return { ok: false, error: 'Choose Income or Expense.' };
+  if (!isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT || Math.round(amount) !== amount) {
+    return { ok: false, error: 'Enter the amount in whole rupees, up to ' + MAX_AMOUNT + '.' };
+  }
+  if (!date) return { ok: false, error: 'Choose a valid date.' };
+  if (!category) return { ok: false, error: 'Choose a category.' };
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = getFundSheet();
+    const values = [date, type === 'income' ? 'Income' : 'Expense', category, note, amount];
+    const id = String(entry.id || '').trim();
+    if (id) {
+      const row = fundRow(sheet, id);
+      if (!row) return { ok: false, error: 'This entry was deleted from the sheet. Refresh and try again.' };
+      sheet.getRange(row, 2, 1, values.length).setValues([values]);
+      return { ok: true, id: id };
+    }
+    if (sheet.getLastRow() > FUND_MAX_ROWS) return { ok: false, error: 'The Club Fund tab is full.' };
+    const newId = newFundId();
+    sheet.appendRow([newId].concat(values).concat([new Date()]));
+    return { ok: true, id: newId };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteFund(key, id) {
+  const denied = checkAdmin(key);
+  if (denied) return denied;
+  id = String(id || '').trim();
+  if (!id) return { ok: false, error: 'No entry selected.' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = getFundSheet();
+    const row = fundRow(sheet, id);
+    if (!row) return { ok: false, error: 'Entry not found. It may already be deleted.' };
+    sheet.deleteRow(row);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Sheet row of an entry, found by Entry ID (0 if missing). */
+function fundRow(sheet, id) {
+  const last = sheet.getLastRow();
+  if (last < 2) return 0;
+  const ids = sheet.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) if (String(ids[i][0]).trim() === id) return i + 2;
+  return 0;
+}
+
 /* ---------- Public home page ---------- */
 
 /** Creates a public tab with its headers if it doesn't exist yet. */
@@ -644,6 +830,9 @@ function setup() {
   } finally {
     lock.releaseLock();
   }
+
+  getFundSheet();
+  Logger.log('"' + FUND_SHEET + '" tab ready for club income and expenses.');
 
   Object.keys(PUBLIC_TABS).forEach(getPublicTab);
   getSeasonTab();
