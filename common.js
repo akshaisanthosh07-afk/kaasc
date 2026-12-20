@@ -67,7 +67,7 @@ function demoCollectLoad() {
   try { return JSON.parse(localStorage.getItem(DEMO_COLLECT_KEY)) || { order: [], rows: {} }; } catch { return { order: [], rows: {} }; }
 }
 
-async function demoApi({ action, data, key, id, edits }) {
+async function demoApi({ action, data, key, id, edits, entry }) {
   await new Promise((r) => setTimeout(r, 600)); // simulate network
   const list = demoLoad();
   if (action === "home") {
@@ -135,8 +135,49 @@ async function demoApi({ action, data, key, id, edits }) {
       })),
     };
   }
+  if (action === "fund" || action === "saveFund" || action === "deleteFund") {
+    if (key !== CONFIG.DEMO_ADMIN_KEY) return { ok: false, error: "Invalid admin key." };
+    let fund = [];
+    try { fund = JSON.parse(localStorage.getItem(DEMO_FUND_KEY)) || []; } catch {}
+    const saveAll = () => { try { localStorage.setItem(DEMO_FUND_KEY, JSON.stringify(fund)); } catch {} };
+    if (action === "saveFund") {
+      const e = entry || {};
+      const clean = { date: e.date, type: e.type === "expense" ? "expense" : "income", category: e.category, note: e.note || "", amount: Number(e.amount) };
+      if (e.id) {
+        const i = fund.findIndex((x) => x.id === e.id);
+        if (i < 0) return { ok: false, error: "This entry was deleted. Refresh and try again." };
+        fund[i] = { ...fund[i], ...clean };
+        saveAll();
+        return { ok: true, id: e.id };
+      }
+      const nid = "F-" + Math.random().toString(36).slice(2, 12).toUpperCase();
+      fund.push({ id: nid, ...clean });
+      saveAll();
+      return { ok: true, id: nid };
+    }
+    if (action === "deleteFund") {
+      const i = fund.findIndex((x) => x.id === id);
+      if (i < 0) return { ok: false, error: "Entry not found. It may already be deleted." };
+      fund.splice(i, 1);
+      saveAll();
+      return { ok: true };
+    }
+    // Monthly collection totals, worked out from the demo collection tab
+    const months = demoMonths();
+    const store = demoCollectLoad();
+    const totals = {}, paid = {};
+    for (const mo of months) {
+      totals[mo.key] = 0;
+      for (const rid of store.order) {
+        const v = store.rows[rid].values[mo.key];
+        if (typeof v === "number" && v > 0) { totals[mo.key] += v; paid[mo.key] = (paid[mo.key] || 0) + 1; }
+      }
+    }
+    return { ok: true, entries: fund, collection: { months, totals, paid } };
+  }
   return { ok: false, error: "Unknown action" };
 }
+const DEMO_FUND_KEY = "club_demo_fund";
 
 /* ---------- Shared UI ---------- */
 function applyBranding() {

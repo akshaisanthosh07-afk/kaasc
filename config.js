@@ -17,6 +17,12 @@ const CONFIG = {
   // Any other amount can still be typed for each member.
   MONTHLY_AMOUNT: 50,
 
+  // Club fund (admin dashboard): the types offered when adding income or an expense.
+  // Add, remove or rename freely. Monthly collection income is counted automatically, so it isn't listed.
+  FUND_INCOME_TYPES: ["Carol", "Sponsorship", "Donation", "Tournament prize", "Opening balance", "Other income"],
+  FUND_EXPENSE_TYPES: ["Jersey & kit", "Equipment", "Tournament fees", "Ground rent", "Travel",
+    "Food & refreshments", "Events & celebrations", "Medical & first aid", "Other expense"],
+
   // Christmas look on the welcome page (snow, lights, Santa hat, greeting).
   // "auto" = on from 1 December to 6 January, true = always on, false = off.
   CHRISTMAS_THEME: "auto",

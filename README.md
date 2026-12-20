@@ -15,8 +15,9 @@ There's no database: every registration is saved straight into **Google Sheets**
 | `bg.jpeg` | Welcome background photo |
 | `kassclogo.png` | Original club crest (full size) |
 | `kassclogo-web.png` | Crest cropped and resized for the website (this is what the pages load) |
-| `admin.html` | Admin dashboard: members (stats, search, sort, filter, CSV export) and monthly collection |
+| `admin.html` | Admin dashboard: members (stats, search, sort, filter, CSV export), monthly collection and club fund |
 | `collection.js` | Monthly collection tab of the dashboard (reads and edits the "Monthly Collection" sheet) |
+| `fund.js` | Club fund tab of the dashboard: balance, income and expenses (reads and edits the "Club Fund" sheet) |
 | `config.js` | **The only file you need to edit** |
 | `google-apps-script/Code.gs` | Backend code you paste into Google Sheets |
 
@@ -86,6 +87,24 @@ The Google Sheet has a second tab, **Monthly Collection**:
 
 **Turning it on:** follow "Updating the script" above (paste the new `Code.gs`, run `setup`, deploy a new version).
 `setup` creates the tab and adds everyone who has already registered.
+
+## Club fund (income, expenses, balance)
+The **Club fund** tab of the dashboard shows how much money the club has, where it came from and where it went.
+
+- **Club balance** at the top is all income minus all expenses, for all time.
+- **Showing** picks a period (all time, a year or a month). Income, expenses, the breakdowns and the list follow it.
+- **Income by type** and **Expenses by type** show each type's total and share. Tap a type to list only its entries.
+- **Add income** / **Add expense**: enter the amount, pick the type, the date and an optional note. Tap an entry to edit or delete it.
+- **Monthly collection money is added automatically**, one line per month, from the Monthly Collection tab (marked *Auto*). Don't add it again by hand.
+- To record money the club already had before you started, add income of type **Opening balance**.
+- **Export CSV** downloads the entries for the period shown, with totals and the balance.
+
+Entries are saved in a **Club Fund** tab of the Google Sheet (Entry ID, Date, Type, Category, Note, Amount, Added On).
+You can also type rows there directly: Type must be `Income` or `Expense`, and the Entry ID is filled in for you.
+The types offered in the dashboard are `FUND_INCOME_TYPES` and `FUND_EXPENSE_TYPES` in `config.js`; change them freely.
+
+**Turning it on:** follow "Updating the script" above (paste the new `Code.gs`, run `setup`, deploy a new version).
+Until then the tab says the script needs updating.
 
 ---
 

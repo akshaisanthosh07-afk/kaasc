@@ -55,9 +55,9 @@ function showDashboard() {
   showTab(tabFromHash());
 }
 
-/* ---------- Tabs: Members | Monthly collection ---------- */
-const TABS = ["members", "collection"];
-const tabFromHash = () => (location.hash === "#collection" ? "collection" : "members");
+/* ---------- Tabs: Members | Monthly collection | Club fund ---------- */
+const TABS = ["members", "collection", "fund"];
+const tabFromHash = () => { const h = location.hash.slice(1); return TABS.includes(h) ? h : "members"; };
 let currentTab = "members";
 
 function showTab(name, focus = false) {
@@ -71,7 +71,8 @@ function showTab(name, focus = false) {
   });
   $("membersView").hidden = name !== "members";
   $("collectView").hidden = name !== "collection";
-  history.replaceState(null, "", name === "members" ? location.pathname + location.search : "#collection");
+  $("fundView").hidden = name !== "fund";
+  history.replaceState(null, "", name === "members" ? location.pathname + location.search : "#" + name);
   window.dispatchEvent(new CustomEvent("admin:tab", { detail: name }));
 }
 document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));

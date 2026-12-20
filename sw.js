@@ -28,7 +28,7 @@ const CORE = [
   "/icons/icon-192.png",
 ];
 // Never cached: the admin dashboard always comes fresh from the server
-const NEVER_CACHE = ["/admin.html", "/admin.js", "/collection.js"];
+const NEVER_CACHE = ["/admin.html", "/admin.js", "/collection.js", "/fund.js"];
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", (event) => {
