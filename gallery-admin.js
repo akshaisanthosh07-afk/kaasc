@@ -1,15 +1,14 @@
-/* Gallery tab of the dashboard: upload team and event photos, choose the home page slideshow,
-   edit captions and albums, delete photos. Photos go to the club's Google Drive through Apps Script.
+/* Gallery tab of the dashboard: upload team and event photos, edit captions and albums,
+   delete photos. Photos go to the club's Google Drive through Apps Script.
    Uses globals from admin.js ($, getKey, currentTab) and common.js (callApi, escapeHtml, toast, photoUrl, DEMO_MODE). */
 (() => {
   const MAX_EDGE = DEMO_MODE ? 1100 : 2000; // longest side after shrinking (demo photos live in browser storage)
   const QUALITY = DEMO_MODE ? 0.7 : 0.82;
-  const HERO_MAX = 8;
   const DEFAULT_ALBUMS = Array.isArray(CONFIG.GALLERY_ALBUMS) ? CONFIG.GALLERY_ALBUMS : ["Team", "Matches"];
 
   const gal = {
     loaded: false, loading: false, photos: [], album: "",
-    queue: [],        // { key, file, url, caption, hero, state: "ready" | "working" | "done" | "failed", error }
+    queue: [],        // { key, file, url, caption, state: "ready" | "working" | "done" | "failed", error }
     uploading: false, editing: null, deleteArmed: false,
   };
   let qKey = 0;
@@ -66,20 +65,15 @@
       .map(([v, t, n]) => `<button type="button" class="seg-chip" data-album="${escapeHtml(v)}" aria-pressed="${gal.album === v}">${escapeHtml(t)} <span>${n}</span></button>`).join("");
 
     const shown = gal.photos.filter((p) => !gal.album || p.album === gal.album);
-    const heroes = gal.photos.filter((p) => p.hero).length;
-    $("galCount").textContent = heroes ? `${heroes} in slideshow` : "No slideshow photos yet";
+    $("galCount").textContent = gal.album ? `${shown.length} in ${gal.album}` : "";
     $("galEmpty").hidden = shown.length > 0;
     if (!shown.length) {
       $("galEmptyTitle").textContent = "No photos yet";
       $("galEmptyText").textContent = "Add team and event photos above. They'll show in the gallery on the home page.";
     }
     $("galGrid").innerHTML = shown.map((p) => `
-      <figure class="gcard${p.hero ? " is-hero" : ""}" data-id="${escapeHtml(p.id)}">
+      <figure class="gcard" data-id="${escapeHtml(p.id)}">
         <button type="button" class="gcard-img" data-edit="${escapeHtml(p.id)}" aria-label="Edit ${escapeHtml(p.caption || "photo")}">${imgTag(p, 600)}</button>
-        <button type="button" class="gcard-star" data-hero="${escapeHtml(p.id)}" aria-pressed="${p.hero}"
-          title="${p.hero ? "Remove from the home page slideshow" : "Show in the home page slideshow"}" aria-label="${p.hero ? "In slideshow" : "Add to slideshow"}">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
-        </button>
         <figcaption><strong>${escapeHtml(p.caption || "No caption")}</strong><small>${escapeHtml(p.album)}</small></figcaption>
       </figure>`).join("");
     fillAlbumHints();
@@ -106,27 +100,6 @@
   });
 
   $("galGrid").addEventListener("click", async (e) => {
-    const star = e.target.closest("[data-hero]");
-    if (star) {
-      const p = gal.photos.find((x) => x.id === star.dataset.hero);
-      if (!p) return;
-      const on = !p.hero;
-      if (on && gal.photos.filter((x) => x.hero).length >= HERO_MAX) {
-        toast(`The slideshow shows the ${HERO_MAX} newest starred photos. Older starred ones are skipped.`, "info");
-      }
-      p.hero = on;
-      render();
-      try {
-        const res = await callApi({ action: "updatePhoto", key: getKey(), photo: { id: p.id, hero: on } });
-        if (!res.ok) throw new Error(res.error || "Could not save.");
-        toast(on ? "Added to the home page slideshow" : "Removed from the slideshow", "success");
-      } catch (err) {
-        p.hero = !on;
-        render();
-        toast(scriptOld(errMsg(err)) ? OLD_SCRIPT : errMsg(err), "error");
-      }
-      return;
-    }
     const edit = e.target.closest("[data-edit]");
     if (edit) openEdit(gal.photos.find((x) => x.id === edit.dataset.edit));
   });
@@ -148,7 +121,7 @@
     const images = [...(files || [])].filter((f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name));
     if (!images.length) return toast("Choose photo files (JPG, PNG or phone photos).", "error");
     for (const file of images) {
-      gal.queue.push({ key: ++qKey, file, url: URL.createObjectURL(file), caption: "", hero: false, state: "ready", error: "" });
+      gal.queue.push({ key: ++qKey, file, url: URL.createObjectURL(file), caption: "", state: "ready", error: "" });
     }
     renderQueue();
     if (!$("gupAlbum").value.trim()) $("gupAlbum").focus();
@@ -166,7 +139,6 @@
         <div class="gq-body">
           <input type="text" class="gq-cap" maxlength="120" placeholder="Caption (optional)" value="${escapeHtml(it.caption)}" aria-label="Caption for ${escapeHtml(it.file.name)}" ${it.state === "ready" || it.state === "failed" ? "" : "disabled"} />
           <div class="gq-row">
-            <label class="gq-hero"><input type="checkbox" class="gq-herobox" ${it.hero ? "checked" : ""} ${it.state === "done" || it.state === "working" ? "disabled" : ""} /> Slideshow</label>
             <small class="gq-msg">${it.state === "failed" ? escapeHtml(it.error) : it.state === "done" ? "Uploaded" : it.state === "working" ? "Uploading…" : escapeHtml(it.file.name)}</small>
           </div>
         </div>
@@ -186,11 +158,6 @@
     const it = li && gal.queue.find((x) => x.key === Number(li.dataset.key));
     if (!it) return;
     if (e.target.classList.contains("gq-cap")) it.caption = e.target.value;
-  });
-  $("gupQueue").addEventListener("change", (e) => {
-    const li = e.target.closest(".gq");
-    const it = li && gal.queue.find((x) => x.key === Number(li.dataset.key));
-    if (it && e.target.classList.contains("gq-herobox")) it.hero = e.target.checked;
   });
   $("gupQueue").addEventListener("click", (e) => {
     const x = e.target.closest(".gq-x");
@@ -275,7 +242,7 @@
         const img = await shrink(it.file);
         const res = await callApi({
           action: "uploadPhoto", key: getKey(),
-          photo: { data: img.data, w: img.w, h: img.h, album, caption: it.caption.trim(), hero: it.hero },
+          photo: { data: img.data, w: img.w, h: img.h, album, caption: it.caption.trim() },
         });
         if (!res.ok) throw new Error(res.error || "Upload failed.");
         gal.photos.unshift(res.photo);
@@ -316,7 +283,6 @@
     delete $("pdImg").dataset.triedFallback;
     $("pdCaption").value = p.caption;
     $("pdAlbum").value = p.album;
-    $("pdHero").checked = p.hero;
     $("pdError").textContent = "";
     $("pdDelete").textContent = "Delete this photo";
     $("pdDelete").classList.remove("armed");
@@ -336,7 +302,7 @@
     e.preventDefault();
     const p = gal.editing;
     if (!p) return;
-    const change = { id: p.id, caption: $("pdCaption").value.trim(), album: $("pdAlbum").value.replace(/\s+/g, " ").trim() || "Club", hero: $("pdHero").checked };
+    const change = { id: p.id, caption: $("pdCaption").value.trim(), album: $("pdAlbum").value.replace(/\s+/g, " ").trim() || "Club" };
     setBusy(true);
     try {
       const res = await callApi({ action: "updatePhoto", key: getKey(), photo: change });

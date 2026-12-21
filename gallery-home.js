@@ -1,118 +1,12 @@
-/* Home page photos: the hero slideshow (photos starred in the dashboard), the Gallery section
-   with album filters, and the full-screen photo viewer. Photos arrive with the public `home`
-   data that home.js loads; home.js fires "home:data" whenever that data changes.
+/* Home page photos: the Gallery section with album filters, and the full-screen photo viewer.
+   Photos arrive with the public `home` data that home.js loads; home.js fires "home:data" whenever that data changes.
    Uses $, view and reduceMotion from home.js, and photoUrl / photoFallbackUrl / escapeHtml from common.js. */
 (() => {
-  const HERO_MAX = 8;
-  const HERO_MS = 7000;   // time on each slideshow photo
   const PAGE = 12;        // photos shown before "Show more"
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const fit = (cssPx) => Math.min(2000, Math.ceil((cssPx * dpr) / 200) * 200); // round so the browser cache is reused
 
-  const g = { photos: [], album: "", limit: PAGE, list: [], heroKey: "", gridKey: "" };
-
-  /* ================= Hero slideshow ================= */
-  const hero = $("top");
-  const hs = { el: null, dots: null, slides: [], i: 0, timer: null, photos: [] };
-
-  function buildHero(photos) {
-    const key = photos.map((p) => p.id).join(",");
-    if (key === g.heroKey) return;
-    g.heroKey = key;
-    clearTimeout(hs.timer);
-    hs.el?.remove();
-    hs.dots?.remove();
-    hs.el = hs.dots = null;
-    hs.slides = [];
-    hs.photos = photos;
-    hero.classList.toggle("has-slides", photos.length > 0);
-    if (!photos.length) return;
-
-    hs.el = document.createElement("div");
-    hs.el.className = "hero-slides";
-    hs.el.setAttribute("aria-hidden", "true");
-    const w = fit(Math.max(window.innerWidth, window.innerHeight * 1.4));
-    hs.el.innerHTML = photos.map((p, n) =>
-      `<div class="hs-slide kb-${n % 4}"><img alt="" decoding="async" referrerpolicy="no-referrer" data-src="${escapeHtml(photoUrl(p, w))}" data-fallback="${escapeHtml(photoFallbackUrl(p, w))}" /></div>`).join("");
-    hero.prepend(hs.el);
-    hs.slides = [...hs.el.children];
-
-    if (photos.length > 1) {
-      hs.dots = document.createElement("div");
-      hs.dots.className = "hero-dots";
-      hs.dots.setAttribute("role", "group");
-      hs.dots.setAttribute("aria-label", "Slideshow photos");
-      hs.dots.innerHTML = photos.map((p, n) =>
-        `<button type="button" aria-label="Photo ${n + 1} of ${photos.length}${p.caption ? ": " + escapeHtml(p.caption) : ""}"><span></span></button>`).join("");
-      hero.append(hs.dots);
-      hs.dots.addEventListener("click", (e) => {
-        const b = e.target.closest("button");
-        if (b) show([...hs.dots.children].indexOf(b), true);
-      });
-    }
-    hs.i = -1;
-    show(0);
-  }
-
-  /** Loads a slide's photo; resolves once it can be shown (or after a few seconds regardless). */
-  function ready(slide) {
-    const img = slide.querySelector("img");
-    if (!img.getAttribute("src")) img.src = img.dataset.src;
-    if (img.complete && img.naturalWidth) return Promise.resolve(true);
-    return new Promise((resolve) => {
-      const done = (ok) => { clearTimeout(t); resolve(ok); };
-      const t = setTimeout(() => done(false), 8000);
-      img.addEventListener("load", () => done(true), { once: true });
-      img.addEventListener("error", () => { if (img.dataset.triedFallback) done(false); }, { once: false });
-    });
-  }
-
-  async function show(n, manual) {
-    if (!hs.slides.length) return;
-    clearTimeout(hs.timer);
-    n = (n + hs.slides.length) % hs.slides.length;
-    const target = hs.slides[n];
-    const ok = await ready(target);
-    if (target !== hs.slides[n]) return; // the slideshow was rebuilt meanwhile
-    if (ok || n === 0) {
-      hs.slides.forEach((s, k) => s.classList.toggle("on", k === n));
-      // restart the slow zoom on the photo coming in
-      if (!reduceMotion) { target.classList.remove("kb"); void target.offsetWidth; target.classList.add("kb"); }
-      if (ok) hero.classList.add("slides-ready");
-      hs.i = n;
-      hs.dots && [...hs.dots.children].forEach((d, k) => d.setAttribute("aria-current", k === n ? "true" : "false"));
-    }
-    if (hs.slides.length > 1) {
-      ready(hs.slides[(n + 1) % hs.slides.length]); // fetch the next one while this one shows
-      if (!reduceMotion || manual) schedule();
-    }
-  }
-  function schedule() {
-    clearTimeout(hs.timer);
-    if (reduceMotion || hs.slides.length < 2) return;
-    hs.timer = setTimeout(() => { if (!document.hidden && heroVisible) show(hs.i + 1); else schedule(); }, HERO_MS);
-  }
-
-  // Pause while the hero is scrolled away or the tab is hidden
-  let heroVisible = true;
-  if ("IntersectionObserver" in window) {
-    new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; }).observe(hero);
-  }
-
-  // Gentle depth: the photo drifts a little against the mouse
-  if (!reduceMotion && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    let raf = 0;
-    hero.addEventListener("pointermove", (e) => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const r = hero.getBoundingClientRect();
-        hero.style.setProperty("--px", ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-        hero.style.setProperty("--py", ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
-      });
-    });
-    hero.addEventListener("pointerleave", () => { hero.style.setProperty("--px", 0); hero.style.setProperty("--py", 0); });
-  }
+  const g = { photos: [], album: "", limit: PAGE, list: [], gridKey: "" };
 
   /* ================= Gallery grid ================= */
   const section = $("gallery");
@@ -281,13 +175,11 @@
   function update(d) {
     const photos = (d && Array.isArray(d.gallery) ? d.gallery : []).filter((p) => p && (p.file || p.src));
     g.photos = photos;
-    buildHero(photos.filter((p) => p.hero).slice(0, HERO_MAX));
     renderGallery();
     if (lb.open && !g.list.length) closeViewer();
   }
   window.addEventListener("home:data", (e) => update(e.detail));
   if (view.data) update(view.data); // home.js may have drawn the saved copy before this script loaded
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) schedule(); });
 
   // Opening home.html#gallery: wait for the photos, then land on the section
   if (location.hash === "#gallery") {

@@ -5,7 +5,7 @@
    straight to the network) and the admin dashboard.
 
    After changing any page, bump VERSION so phones drop the old copies. */
-const VERSION = "kaasc-v6";
+const VERSION = "kaasc-v14";
 const CORE = [
   "/",
   "/index.html",
@@ -24,6 +24,7 @@ const CORE = [
   "/register.js",
   "/kassclogo-web.png",
   "/bg.jpeg",
+  "/hero-art.svg",
   "/icons/icon-192.png",
 ];
 // Never cached: the admin dashboard always comes fresh from the server
