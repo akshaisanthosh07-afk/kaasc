@@ -18,8 +18,8 @@ There's no database: every registration is saved straight into **Google Sheets**
 | `collection.js` | Monthly collection tab of the dashboard (reads and edits the "Monthly Collection" sheet) |
 | `fund.js` | Club fund tab of the dashboard: balance, income and expenses (reads and edits the "Club Fund" sheet) |
 | `carol.js` | Carol tab of the dashboard: each day's carol collections and expenses, and the balance (reads and edits the "Carol Collection" sheet) |
-| `gallery-admin.js` | Gallery tab of the dashboard: upload, caption, star for the slideshow, delete photos |
-| `gallery-home.js` | Home page photos: hero slideshow, Gallery section and the full-screen photo viewer |
+| `gallery-admin.js` | Gallery tab of the dashboard: upload, caption, album, delete photos |
+| `gallery-home.js` | Home page photos: Gallery section and the full-screen photo viewer |
 | `config.js` | **The only file you need to edit** |
 | `google-apps-script/Code.gs` | Backend code you paste into Google Sheets |
 
@@ -129,17 +129,16 @@ The expense types offered are `CAROL_EXPENSE_TYPES` in `config.js`; change them 
 **Turning it on:** follow "Updating the script" above (paste the new `Code.gs`, run `setup`, deploy a new version).
 Until then the tab says the script needs updating.
 
-## Photo gallery and hero slideshow
+## Photo gallery
 Admins upload team and event photos from the **Gallery** tab of the dashboard. They appear on the home page straight away.
 
 - **Add photos:** drop photos on the box (or tap it to pick from the phone), choose an **album or event** (e.g. *Matches*, *Keezhillam Cup 2026*), add a caption if you like, and tap **Upload**. Many photos can go in one batch.
 - Photos are **shrunk in the browser before uploading** (2000 px on the longest side, JPEG), so a 10 MB phone photo uploads as about 0.5–1 MB.
-- **Slideshow:** tick *Slideshow* when uploading, or tap the ★ on a photo later. Starred photos play at the top of the home page with a slow zoom and crossfade (the 8 newest). With no starred photos, the hero keeps `bg.jpeg`.
 - **Edit or delete:** tap a photo to change its caption or album, or to delete it (tap delete twice). Deleting moves the file to the Drive bin.
 - The home page **Gallery** section appears once there is at least one photo: album filters, a tiled grid with hover effects, and a full-screen viewer (arrows, keyboard, swipe on phones, swipe down to close).
 - The albums offered when uploading are `GALLERY_ALBUMS` in `config.js`. You can type any other name too.
 
-Where photos are kept: a **KAASC Gallery** folder in the Google Drive of the account that owns the script, shared as *anyone with the link can view* (so the website can show them), and a **Gallery** tab in the sheet (Photo ID, Drive File ID, Album, Caption, Show in Hero, Width, Height, Added On). You can change the album, caption or Show in Hero there too; changes show on the website within a minute.
+Where photos are kept: a **KAASC Gallery** folder in the Google Drive of the account that owns the script, shared as *anyone with the link can view* (so the website can show them), and a **Gallery** tab in the sheet (Photo ID, Drive File ID, Album, Caption, Show in Hero, Width, Height, Added On). You can change the album or caption there too (the Show in Hero column is no longer used); changes show on the website within a minute.
 
 **Turning it on:** follow "Updating the script" above (paste the new `Code.gs`, run `setup`, deploy a new version).
 This time Google asks for **one more permission: Google Drive**, which is needed to save the photos. Allow it.

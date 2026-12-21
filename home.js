@@ -136,6 +136,158 @@ function renderNextMatch(next) {
   }
 }
 
+/* ---------- Hero: member avatars and the matchday card ---------- */
+function renderHeroMembers(names) {
+  const list = (names || []).filter(Boolean);
+  const pick = list.slice(0, 4); // a few faces from the squad list
+  const extra = list.length - pick.length;
+  $("hxAvatars").innerHTML = pick.map((n) => {
+    const [a, b] = SHIELDS[hash(n) % SHIELDS.length];
+    return `<span class="hx-av" style="--a:${a};--b:${b}">${escapeHtml(initials(n))}</span>`;
+  }).join("") + (extra > 0 ? `<span class="hx-av more">+${extra > 99 ? "99" : extra}</span>` : "");
+}
+
+function renderHeroCard(next, rec) {
+  const card = $("hxCard");
+  clearInterval(view.heroTimer);
+  const away = next && /away/i.test(next.homeOrAway || "");
+  const side = next ? (away ? "Away" : /home/i.test(next.homeOrAway || "") ? "Home" : "") : "";
+  const team = (isUs) => {
+    if (isUs) return `<div class="hxc-team"><img src="kassclogo-web.png" alt="" width="42" height="61" /><strong>${escapeHtml(CONFIG.CLUB_NAME.split(/\s+/)[0])}</strong></div>`;
+    const name = next.opponent || "Opponent TBA";
+    return `<div class="hxc-team"><span class="hxc-opp" style="--opp:${OPP[hash(name) % OPP.length]}" aria-hidden="true">${escapeHtml(initials(name))}</span><strong>${escapeHtml(name)}</strong></div>`;
+  };
+  const form = view.form || [];
+  const foot = `<div class="hxc-foot">
+      <div><small>Form</small><ul class="hxc-form" aria-label="Recent results">${form.length
+        ? form.map((f) => `<li class="${f.res}" title="${escapeHtml(f.tip)}">${f.res}</li>`).join("")
+        : '<li class="none">No results yet</li>'}</ul></div>
+      <div class="hxc-rec"><small>Season</small><b>${rec.w}W · ${rec.d}D · ${rec.l}L</b></div>
+    </div>
+    <a class="hxc-more" href="#matches">All fixtures and results<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>`;
+
+  if (!next && sortedNews().length) {
+    card.innerHTML = `<div class="hxc-top"><span class="hxc-label"><span class="live-dot" aria-hidden="true"></span>Latest news</span>
+      <span class="hxc-chip">No match scheduled</span></div><div class="hxn" id="hxNews"></div>${foot}`;
+    renderHeroNews($("hxNews"));
+    return;
+  }
+  if (!next) {
+    card.innerHTML = `<div class="hxc-top"><span class="hxc-label"><span class="live-dot" aria-hidden="true"></span>Next match</span></div>
+      <div class="hxc-empty"><img src="kassclogo-web.png" alt="" width="40" height="58" />
+        <strong>Next fixture coming soon</strong>
+        <p>${view.failed ? "Fixtures couldn't be loaded right now." : "The date will show here once it's announced."}</p></div>${foot}`;
+    return;
+  }
+  const meta = [
+    `<span>${ICON.cal}${next.day ? escapeHtml(fmtDay(next.day, { weekday: "short", day: "numeric", month: "short" })) : "Date TBA"}</span>`,
+    `<span>${ICON.clock}${next.t ? escapeHtml(fmtTime(next.t)) : "Time TBA"}</span>`,
+    next.venue ? `<span>${ICON.pin}${escapeHtml(next.venue)}</span>` : "",
+  ].join("");
+  card.innerHTML = `<div class="hxc-top">
+      <span class="hxc-label"><span class="live-dot" aria-hidden="true"></span>Next match</span>
+      ${next.competition || side ? `<span class="hxc-chip">${escapeHtml([next.competition, side].filter(Boolean).join(" · "))}</span>` : ""}
+    </div>
+    <div class="hxc-teams">${team(!away)}<span class="hxc-vs" aria-label="versus">VS</span>${team(away)}</div>
+    <div class="hxc-meta">${meta}</div>
+    ${next.ko ? '<div class="hxc-cd" id="hxCountdown" role="timer" aria-label="Time to kick-off"></div>' : ""}
+    ${foot}`;
+  if (!next.ko) return;
+  const tick = () => {
+    const box = $("hxCountdown");
+    if (!box) return clearInterval(view.heroTimer);
+    const ms = next.ko - Date.now();
+    if (ms <= 0 || (!next.t && sameDay(next.day, new Date()))) {
+      box.classList.add("today");
+      box.innerHTML = `<div><b>Matchday</b><span>${next.t && ms <= 0 ? "Kick-off has started" : "Kick-off today"}</span></div>`;
+      return clearInterval(view.heroTimer);
+    }
+    const s = Math.floor(ms / 1000);
+    box.innerHTML = [[Math.floor(s / 86400), "Days"], [Math.floor(s / 3600) % 24, "Hrs"], [Math.floor(s / 60) % 60, "Min"], [s % 60, "Sec"]]
+      .map(([n, l]) => `<div><b>${String(n).padStart(2, "0")}</b><span>${l}</span></div>`).join("");
+  };
+  tick();
+  view.heroTimer = setInterval(tick, 1000);
+}
+
+/* News carousel in the hero card: story-style bars fill while each item shows, then it moves on.
+   Pauses on hover, focus or touch; swipe or use the arrows; no autoplay with reduced motion. */
+const HERO_NEWS_MAX = 5;
+const HERO_NEWS_MS = 5500;
+function renderHeroNews(box) {
+  const items = sortedNews().slice(0, HERO_NEWS_MAX);
+  const n = items.length;
+  const weekAgo = Date.now() - 7 * 86400000;
+  const many = n > 1;
+  box.style.setProperty("--hxn-ms", HERO_NEWS_MS + "ms");
+  box.setAttribute("role", "region");
+  box.setAttribute("aria-roledescription", "carousel");
+  box.setAttribute("aria-label", "Club news");
+  box.innerHTML = `
+    ${many ? `<div class="hxn-bars">${items.map((_, i) => `<button type="button" class="hxn-bar" aria-label="Show news ${i + 1} of ${n}"><i></i></button>`).join("")}</div>` : ""}
+    <div class="hxn-track" aria-live="polite">${items.map((it, i) => `
+      <article class="hxn-slide" aria-roledescription="slide" aria-label="${i + 1} of ${n}" ${i ? 'aria-hidden="true"' : ""}>
+        <span class="hxn-date">${it.day ? escapeHtml(fmtDay(it.day, { day: "numeric", month: "short", year: "numeric" })) : "Club news"}${it.day && it.day.getTime() >= weekAgo ? '<b class="hxn-new">New</b>' : ""}</span>
+        ${it.title ? `<h3>${escapeHtml(it.title)}</h3>` : ""}
+        ${it.message ? `<p>${escapeHtml(it.message)}</p>` : ""}
+      </article>`).join("")}
+    </div>
+    ${many ? `<div class="hxn-nav">
+      <span class="hxn-count" aria-hidden="true"><b>01</b> / ${String(n).padStart(2, "0")}</span>
+      <span class="hxn-arrows">
+        <button type="button" class="hxn-arrow" data-dir="-1" aria-label="Previous news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+        <button type="button" class="hxn-arrow" data-dir="1" aria-label="Next news"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      </span></div>` : ""}`;
+  if (!many) { box.querySelector(".hxn-slide").classList.add("on"); return; }
+
+  const slides = [...box.querySelectorAll(".hxn-slide")];
+  const bars = [...box.querySelectorAll(".hxn-bar")];
+  const count = box.querySelector(".hxn-count b");
+  let i = -1;
+  const go = (k, dir = 1) => {
+    k = (k + n) % n;
+    if (k === i) return;
+    slides.forEach((s, j) => {
+      s.classList.toggle("on", j === k);
+      s.classList.toggle("out", j === i);
+      s.classList.toggle("back", dir < 0);
+      s.toggleAttribute("aria-hidden", j !== k);
+    });
+    bars.forEach((b, j) => {
+      b.classList.toggle("done", j < k);
+      b.classList.remove("on");
+      if (j === k) { void b.offsetWidth; b.classList.add("on"); } // restart the fill
+    });
+    count.textContent = String(k + 1).padStart(2, "0");
+    i = k;
+  };
+  // the active bar's fill ending moves the carousel on (CSS animation: pauses with the page and on hover)
+  box.addEventListener("animationend", (e) => { if (e.animationName === "hxn-fill" && e.target.parentElement?.classList.contains("on")) go(i + 1); });
+  box.addEventListener("click", (e) => {
+    const bar = e.target.closest(".hxn-bar");
+    if (bar) return go(bars.indexOf(bar), bars.indexOf(bar) < i ? -1 : 1);
+    const arrow = e.target.closest(".hxn-arrow");
+    if (arrow) go(i + Number(arrow.dataset.dir), Number(arrow.dataset.dir));
+  });
+  const pause = (on) => box.classList.toggle("paused", on);
+  box.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") pause(true); });
+  box.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") pause(false); });
+  box.addEventListener("focusin", () => pause(true));
+  box.addEventListener("focusout", () => pause(false));
+  // swipe on phones
+  let x0 = null, y0 = 0;
+  box.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; pause(true); }, { passive: true });
+  box.addEventListener("touchend", (e) => {
+    pause(false);
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+  }, { passive: true });
+  if (reduceMotion) box.classList.add("static");
+  go(0);
+}
+
 const RESULT_WORD = { W: "Win", D: "Draw", L: "Loss" };
 /* Season record: worked out from the Fixtures results, but any value filled in on the
    sheet's Season tab wins (e.g. games played before results were entered here). */
@@ -152,6 +304,7 @@ function renderSeason(results, season) {
     .map((r) => ({ res: r.res, tip: `${RESULT_WORD[r.res]} ${r.us}–${r.them} vs ${r.opponent || "opponent"}` }));
   const typed = String(s.form || "").toUpperCase().match(/[WDL]/g);
   if (typed) form = typed.slice(-5).map((res) => ({ res, tip: RESULT_WORD[res] }));
+  view.form = form;
   $("formGuide").innerHTML = form.length
     ? form.map((f, i) => {
       const latest = i === form.length - 1;
@@ -279,10 +432,13 @@ function renderTraining(list) {
 }
 
 /* ---------- News ---------- */
-function renderNews() {
-  const list = (view.data ? view.data.news || [] : []).filter((n) => n.title || n.message)
+function sortedNews() {
+  return (view.data ? view.data.news || [] : []).filter((n) => n.title || n.message)
     .map((n) => ({ ...n, day: parseDay(n.date) }))
     .sort((a, b) => (b.day ? b.day.getTime() : 0) - (a.day ? a.day.getTime() : 0));
+}
+function renderNews() {
+  const list = sortedNews();
   const shown = view.newsAll ? list : list.slice(0, NEWS_PAGE);
   const weekAgo = Date.now() - 7 * 86400000;
   $("newsList").innerHTML = shown.length
@@ -321,6 +477,8 @@ function renderAll() {
   view.fx = splitFixtures(d.fixtures);
   renderNextMatch(view.fx.upcoming[0]);
   const rec = renderSeason(view.fx.results, d.season);
+  renderHeroMembers(d.members);
+  renderHeroCard(view.fx.upcoming[0], rec);
   renderFixtureList();
   renderAz(d.members || []);
   renderSquad();

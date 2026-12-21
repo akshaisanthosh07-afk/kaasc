@@ -23,7 +23,7 @@
   <meta name="apple-mobile-web-app-title" content="KAASC" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <link rel="preload" as="image" href="bg.jpeg" />
+  <link rel="preload" as="image" href="hero-art.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -80,12 +80,9 @@
       </svg>
       <div class="hero-word" aria-hidden="true" id="heroWord">KAASC</div>
 
-      <div class="hero-inner">
-        <div class="hero-crest">
-          <img src="kassclogo-web.png" alt="Club crest" width="200" height="289" />
-        </div>
-        <div class="hero-copy">
-          <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Official club home</p>
+      <div class="hero-inner hx">
+        <div class="hx-copy">
+          <p class="hx-brand"><img src="kassclogo-web.png" alt="" width="28" height="40" />Football club</p>
           <h1 class="hero-title">
             <span class="ht-main" id="heroMain">KAASC</span>
             <span class="ht-sub" id="heroSub">Keezhillam</span>
@@ -96,20 +93,23 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg>
               Become a member
             </a>
-            <a class="hbtn hbtn-ghost hbtn-lg" href="#squad">
-              Meet the squad
+            <a class="hbtn hbtn-ghost hbtn-lg hero-squad" href="#squad" aria-label="Meet the squad">
+              <span class="hbtn-txt">Meet the squad</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
             </a>
           </div>
+          <div class="hx-members">
+            <div class="hx-avatars" id="hxAvatars" aria-hidden="true"></div>
+            <p><b data-count="members">—</b> members<span class="hx-new"> · <b data-count="newThisMonth">—</b> new this month</span></p>
+          </div>
         </div>
-      </div>
 
-      <dl class="hero-stats" aria-label="Club at a glance">
-        <div class="hstat"><dt>Members</dt><dd data-count="members">—</dd></div>
-        <div class="hstat"><dt>Joined this month</dt><dd data-count="newThisMonth">—</dd></div>
-        <div class="hstat"><dt>Matches played</dt><dd data-count="played">—</dd></div>
-        <div class="hstat"><dt>Wins</dt><dd data-count="wins">—</dd></div>
-      </dl>
+        <!-- Matchday card: next fixture with a countdown, then recent form and the season record (filled by home.js) -->
+        <aside class="hx-card" id="hxCard" aria-label="Next match and recent form">
+          <div class="hxc-top"><span class="hxc-label"><span class="live-dot" aria-hidden="true"></span>Next match</span></div>
+          <div class="hxc-skel" aria-hidden="true"><span></span><span></span><span></span></div>
+        </aside>
+      </div>
     </section>
 
     <!-- ===== Matchday ===== -->
