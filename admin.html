@@ -77,6 +77,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M21 11h-5a2 2 0 0 0 0 4h5v-4Z"/></svg>
           Club fund
         </button>
+        <button type="button" class="tab" role="tab" id="tab-carol" data-tab="carol" aria-controls="carolView" aria-selected="false" tabindex="-1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 6 10h3l-4 6h5v5.5h4V16h5l-4-6h3l-6-7.5Z"/></svg>
+          Carol
+        </button>
         <button type="button" class="tab" role="tab" id="tab-gallery" data-tab="gallery" aria-controls="galleryView" aria-selected="false" tabindex="-1">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>
           Gallery
@@ -356,7 +360,98 @@
             <p id="fundEmptyText">Add the club's income and expenses to see the balance.</p>
           </div>
         </section>
-        <p class="col-hint">Monthly collection income is added automatically from the Monthly collection tab. Everything else is saved in the "Club Fund" tab of the Google Sheet.</p>
+        <p class="col-hint">Monthly collection income and carol money are added automatically from the Monthly collection and Carol tabs. Everything else is saved in the "Club Fund" tab of the Google Sheet.</p>
+      </section>
+
+      <!-- ===== Carol collection ===== -->
+      <section id="carolView" role="tabpanel" aria-labelledby="tab-carol" hidden>
+        <div class="dash-head">
+          <div>
+            <h1>Carol collection</h1>
+            <p id="carolSync">Loading…</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost" id="carolRefresh">
+              <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>Refresh
+            </button>
+            <button class="btn btn-ghost" id="carolExport">
+              <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Balance -->
+        <section class="fund-hero carol-hero" aria-label="Carol summary">
+          <div class="fh-main">
+            <span class="fh-label">Carol balance</span>
+            <strong class="fh-balance" id="cBalance">₹0</strong>
+            <small class="fh-sub" id="cBalanceSub">Collected minus spent</small>
+            <div class="fh-quick">
+              <button type="button" class="btn fh-add in" data-cadd="in">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add collection
+              </button>
+              <button type="button" class="btn fh-add out" data-cadd="out">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Add expense
+              </button>
+            </div>
+          </div>
+          <div class="fh-flow">
+            <div class="fh-period">
+              <label for="carolSeason">Showing</label>
+              <select id="carolSeason"><option value="all">All seasons</option></select>
+            </div>
+            <div class="fh-row in">
+              <span class="fh-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7 7 7-7"/></svg></span>
+              <span class="fh-k">Collected</span><b id="cIn">₹0</b>
+            </div>
+            <div class="fh-row out">
+              <span class="fh-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12l7-7 7 7"/></svg></span>
+              <span class="fh-k">Spent</span><b id="cOut">₹0</b>
+            </div>
+            <div class="fh-meter" aria-hidden="true"><span id="cSpentBar"></span></div>
+            <div class="fh-net"><span id="cSpentText">Nothing spent yet</span><b id="cNet">₹0</b></div>
+            <dl class="carol-facts">
+              <div><dt>Days out</dt><dd id="cDays">0</dd></div>
+              <div><dt>Average a day</dt><dd id="cAvg">₹0</dd></div>
+              <div><dt>Best day</dt><dd id="cBest">–</dd></div>
+            </dl>
+          </div>
+        </section>
+
+        <!-- Where the money came from and went -->
+        <div class="fund-split">
+          <section class="panel fund-break" aria-labelledby="cAreaHead">
+            <header><h2 id="cAreaHead">Collected by area</h2><b id="cAreaTotal">₹0</b></header>
+            <div class="fb-list" id="cAreaList"></div>
+          </section>
+          <section class="panel fund-break" aria-labelledby="cExpHead">
+            <header><h2 id="cExpHead">Expenses by type</h2><b id="cExpTotal">₹0</b></header>
+            <div class="fb-list" id="cExpList"></div>
+          </section>
+        </div>
+
+        <!-- Day by day -->
+        <section class="panel" id="carolPanel">
+          <div class="toolbar fund-toolbar">
+            <label class="search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" id="carolSearch" placeholder="Search area, type or note" aria-label="Search carol entries" />
+            </label>
+            <div class="seg" role="group" aria-label="Show">
+              <button type="button" class="seg-btn" data-ctype="all" aria-pressed="true">All</button>
+              <button type="button" class="seg-btn" data-ctype="in" aria-pressed="false">Collections</button>
+              <button type="button" class="seg-btn" data-ctype="out" aria-pressed="false">Expenses</button>
+            </div>
+            <button type="button" class="fund-chip" id="carolCatChip" hidden></button>
+          </div>
+          <div id="carolList" class="fund-list" aria-live="polite"></div>
+          <div class="empty" id="carolEmpty" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 6 10h3l-4 6h5v5.5h4V16h5l-4-6h3l-6-7.5Z"/></svg>
+            <h3 id="carolEmptyTitle">No carol entries yet</h3>
+            <p id="carolEmptyText">Add each day's collection and expenses to see the balance.</p>
+          </div>
+        </section>
+        <p class="col-hint">Saved in the "Carol Collection" tab of the Google Sheet. Carol money also shows in the Club fund by itself, one collection line and one expense line per month, so don't add it there again.</p>
       </section>
 
       <!-- ===== Gallery ===== -->
@@ -521,6 +616,60 @@
     </form>
   </dialog>
 
+  <!-- ===== Add / edit a carol entry ===== -->
+  <dialog class="sheet fund-sheet" id="carolDialog" aria-labelledby="carolDlgTitle">
+    <form class="sheet-body" id="carolForm" novalidate>
+      <h2 id="carolDlgTitle">Add collection</h2>
+      <div class="fd-type" role="radiogroup" aria-label="Type">
+        <button type="button" role="radio" class="fd-type-btn in" data-type="in" aria-checked="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7 7 7-7"/></svg>Collection
+        </button>
+        <button type="button" role="radio" class="fd-type-btn out" data-type="out" aria-checked="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12l7-7 7 7"/></svg>Expense
+        </button>
+      </div>
+      <div class="field" id="cdAmountField">
+        <label for="cdAmount">Amount</label>
+        <div class="input-wrap has-prefix fd-amount">
+          <span class="prefix">₹</span>
+          <input id="cdAmount" type="text" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="0" />
+        </div>
+      </div>
+      <div class="field" id="cdAreaField">
+        <label for="cdArea">Area or ward <small>(optional)</small></label>
+        <div class="input-wrap"><input id="cdArea" type="text" list="cdAreaList" maxlength="40" autocomplete="off" placeholder="e.g. Ward 4, Church road" /></div>
+        <datalist id="cdAreaList"></datalist>
+      </div>
+      <div class="field" id="cdCatField" hidden>
+        <span class="fd-label" id="cdCatLabel">Type of expense</span>
+        <div class="fd-cats" id="cdCats" role="radiogroup" aria-labelledby="cdCatLabel"></div>
+        <div class="fd-other" id="cdOtherWrap" hidden>
+          <label for="cdOther">What was the expense for?</label>
+          <div class="input-wrap"><input id="cdOther" type="text" maxlength="40" autocomplete="off" placeholder="e.g. Generator hire" /></div>
+        </div>
+      </div>
+      <div class="fd-row">
+        <div class="field">
+          <label for="cdDate">Date</label>
+          <div class="input-wrap"><input id="cdDate" type="date" required /></div>
+        </div>
+        <div class="field">
+          <label for="cdNote">Note <small>(optional)</small></label>
+          <div class="input-wrap"><input id="cdNote" type="text" maxlength="200" autocomplete="off" placeholder="e.g. Evening round, 12 houses" /></div>
+        </div>
+      </div>
+      <p class="sheet-error" id="cdError" role="alert"></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-ghost" id="cdCancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="cdSave">
+          <span class="btn-label">Save</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+      </div>
+      <button type="button" class="fd-delete" id="cdDelete" hidden>Delete this entry</button>
+    </form>
+  </dialog>
+
   <!-- ===== Edit a photo ===== -->
   <dialog class="sheet fund-sheet" id="photoDialog" aria-labelledby="photoDlgTitle">
     <form class="sheet-body" id="photoForm" novalidate>
@@ -549,6 +698,7 @@
   <script src="admin.js"></script>
   <script src="collection.js"></script>
   <script src="fund.js"></script>
+  <script src="carol.js"></script>
   <script src="gallery-admin.js"></script>
   <script src="pwa.js"></script>
 </body>

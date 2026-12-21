@@ -1,12 +1,16 @@
 /* Club fund: income, expenses and balance. Entries live in the "Club Fund" tab of the Google Sheet;
-   monthly collection income is added automatically from the "Monthly Collection" tab.
+   monthly collection income is added automatically from the "Monthly Collection" tab, and carol
+   collections and expenses from the "Carol Collection" tab (one line of each per month).
    Uses globals from admin.js ($, getKey, currentTab) and common.js (callApi, escapeHtml, toast, DEMO_MODE). */
 (() => {
   const COLLECTION_CAT = "Monthly collection";
+  const CAROL_IN_CAT = "Carol collection";
+  const CAROL_OUT_CAT = "Carol expenses";
+  const AUTO_CATS = [COLLECTION_CAT, CAROL_IN_CAT, CAROL_OUT_CAT];
   const STALE_MS = 30000; // reopening the tab after this long fetches fresh numbers
   const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const INCOME_TYPES = Array.isArray(CONFIG.FUND_INCOME_TYPES) && CONFIG.FUND_INCOME_TYPES.length
-    ? CONFIG.FUND_INCOME_TYPES : ["Carol", "Sponsorship", "Donation", "Other income"];
+    ? CONFIG.FUND_INCOME_TYPES : ["Sponsorship", "Donation", "Other income"];
   const EXPENSE_TYPES = Array.isArray(CONFIG.FUND_EXPENSE_TYPES) && CONFIG.FUND_EXPENSE_TYPES.length
     ? CONFIG.FUND_EXPENSE_TYPES : ["Equipment", "Travel", "Other expense"];
   // Colour per category: income in greens and blues, expenses in warm colours
@@ -17,6 +21,7 @@
     loaded: false, loading: false, loadedAt: 0,
     entries: [],        // { id, date: "2026-12-24", type: "income" | "expense", category, note, amount }
     collection: { months: [], totals: {}, paid: {} },
+    carol: [],          // [{ month: "2026-12", collected, spent, lastIn, lastOut, days, expenses }] from the Carol tab
     period: "all",      // "all", "2026" or "2026-12"
     type: "all", query: "", category: "",
     editing: null,      // entry being edited in the dialog (null = adding)
@@ -40,6 +45,8 @@
 
   function colorOf(type, category) {
     if (category === COLLECTION_CAT) return "#0284c7";
+    if (category === CAROL_IN_CAT) return "#15803d";
+    if (category === CAROL_OUT_CAT) return "#be123c";
     const list = type === "income" ? INCOME_TYPES : EXPENSE_TYPES;
     const palette = type === "income" ? INCOME_COLORS.slice(1) : EXPENSE_COLORS;
     let i = list.indexOf(category);
@@ -47,7 +54,8 @@
     return palette[i % palette.length];
   }
 
-  /** Entries plus one "Monthly collection" line per month that has money in it. */
+  /** Entries, plus one "Monthly collection" line per month that has money in it,
+      plus a "Carol collection" and a "Carol expenses" line per month of carol. */
   function allLines() {
     const lines = fund.entries.map((e) => ({ ...e }));
     for (const m of fund.collection.months || []) {
@@ -58,6 +66,20 @@
         id: "col-" + m.key, auto: true, type: "income", category: COLLECTION_CAT,
         date: m.key + "-01", month: m.key, amount,
         note: `${m.label} · ${paid} ${paid === 1 ? "member" : "members"} paid`,
+      });
+    }
+    for (const c of fund.carol || []) {
+      if (!/^\d{4}-\d{2}$/.test(c.month)) continue;
+      const label = monthLabel(c.month);
+      if (c.collected > 0) lines.push({
+        id: "carol-in-" + c.month, auto: true, src: "carol", type: "income", category: CAROL_IN_CAT,
+        date: c.lastIn || c.month + "-01", month: c.month, amount: Number(c.collected) || 0,
+        note: `${label} · ${c.days} ${c.days === 1 ? "day" : "days"} of carol`,
+      });
+      if (c.spent > 0) lines.push({
+        id: "carol-out-" + c.month, auto: true, src: "carol", type: "expense", category: CAROL_OUT_CAT,
+        date: c.lastOut || c.month + "-01", month: c.month, amount: Number(c.spent) || 0,
+        note: `${label} · ${c.expenses} ${c.expenses === 1 ? "expense" : "expenses"}`,
       });
     }
     return lines;
@@ -83,6 +105,7 @@
         category: String(e.category || ""), note: String(e.note || ""), amount: Number(e.amount) || 0,
       }));
       fund.collection = res.collection || { months: [], totals: {}, paid: {} };
+      fund.carol = Array.isArray(res.carol) ? res.carol : [];
       fund.loaded = true;
       fund.loadedAt = Date.now();
       render();
@@ -166,7 +189,7 @@
       return `<button type="button" class="fb-row${on ? " on" : ""}" data-cat="${escapeHtml(cat)}" data-type="${type}" aria-pressed="${on}"
           title="Show only ${escapeHtml(cat)}">
         <span class="fb-dot" style="background:${colorOf(type, cat)}"></span>
-        <span class="fb-name">${escapeHtml(cat)}${cat === COLLECTION_CAT ? ' <span class="fb-auto">Auto</span>' : ""}</span>
+        <span class="fb-name">${escapeHtml(cat)}${AUTO_CATS.includes(cat) ? ' <span class="fb-auto">Auto</span>' : ""}</span>
         <span class="fb-amt">${rupees(amt)}</span>
         <span class="fb-pct">${pct < 1 && pct > 0 ? "<1" : Math.round(pct)}%</span>
         <span class="fb-bar"><span style="width:${pct.toFixed(1)}%;background:${colorOf(type, cat)}"></span></span>
@@ -180,7 +203,7 @@
       .filter((l) => fund.type === "all" || l.type === fund.type)
       .filter((l) => !fund.category || l.category === fund.category)
       .filter((l) => !q || l.category.toLowerCase().includes(q) || l.note.toLowerCase().includes(q) || String(l.amount).includes(q))
-      // newest first; the monthly collection line sits at the top of its month
+      // newest first; the automatic lines sit at the top of their month
       .sort((a, b) => (b.month ? b.month + "-99" : b.date).localeCompare(a.month ? a.month + "-99" : a.date) || b.amount - a.amount);
 
     const chip = $("fundCatChip");
@@ -194,7 +217,7 @@
       const none = !fund.entries.length && !allLines().length;
       $("fundEmptyTitle").textContent = none ? "No entries yet" : "Nothing matches";
       $("fundEmptyText").textContent = none
-        ? "Add the club's income and expenses, like carol money or jersey costs, to see the balance."
+        ? "Add the club's income and expenses, like sponsorships or jersey costs, to see the balance."
         : "Try another period, type or search.";
       return;
     }
@@ -220,7 +243,7 @@
     const inc = l.type === "income";
     const sub = l.auto ? escapeHtml(l.note) : [shortDate(l.date), l.note && escapeHtml(l.note)].filter(Boolean).join(" · ");
     const attrs = l.auto
-      ? `data-goto="collection" title="Open the Monthly collection tab"`
+      ? (l.src === "carol" ? `data-goto="carol" title="Open the Carol tab"` : `data-goto="collection" title="Open the Monthly collection tab"`)
       : `data-edit="${escapeHtml(l.id)}" title="Edit this entry"`;
     return `<button type="button" class="fl-row ${inc ? "in" : "out"}" ${attrs}>
       <span class="fl-ic" style="--c:${colorOf(l.type, l.category)}" aria-hidden="true">
@@ -288,7 +311,7 @@
     const t = totals(lines);
     const rows = [
       ["Date", "Type", "Category", "Note", "Income", "Expense"],
-      ...lines.map((l) => [l.auto ? monthLabel(l.month) : l.date, l.type === "income" ? "Income" : "Expense", l.category, l.auto ? "From the Monthly Collection tab" : l.note,
+      ...lines.map((l) => [l.auto ? monthLabel(l.month) : l.date, l.type === "income" ? "Income" : "Expense", l.category, l.auto ? (l.src === "carol" ? "From the Carol tab: " + l.note : "From the Monthly Collection tab") : l.note,
         l.type === "income" ? l.amount : "", l.type === "expense" ? l.amount : ""]),
       ["", "", "", "TOTAL", t.income, t.expense],
       ["", "", "", "BALANCE", t.net, ""],
@@ -459,11 +482,13 @@
     else if (Date.now() - fund.loadedAt > STALE_MS) load({ silent: true });
   });
   window.addEventListener("admin:logout", () => {
-    Object.assign(fund, { loaded: false, entries: [], collection: { months: [], totals: {}, paid: {} }, loadedAt: 0, category: "" });
+    Object.assign(fund, { loaded: false, entries: [], collection: { months: [], totals: {}, paid: {} }, carol: [], loadedAt: 0, category: "" });
     list.innerHTML = "";
     if (dlg.open) dlg.close();
     $("fundSync").textContent = "Loading…";
   });
+  // Carol entries changed: fetch fresh totals the next time this tab opens
+  window.addEventListener("carol:changed", () => { fund.loadedAt = 0; });
   // admin.js may have opened this tab (from #fund) before this file loaded
   if (currentTab === "fund" && getKey()) load();
 })();
