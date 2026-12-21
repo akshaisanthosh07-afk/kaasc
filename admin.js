@@ -55,8 +55,8 @@ function showDashboard() {
   showTab(tabFromHash());
 }
 
-/* ---------- Tabs: Members | Monthly collection | Club fund ---------- */
-const TABS = ["members", "collection", "fund", "gallery"];
+/* ---------- Tabs: Members | Monthly collection | Club fund | Carol | Gallery ---------- */
+const TABS = ["members", "collection", "fund", "carol", "gallery"];
 const tabFromHash = () => { const h = location.hash.slice(1); return TABS.includes(h) ? h : "members"; };
 let currentTab = "members";
 
@@ -68,10 +68,16 @@ function showTab(name, focus = false) {
     t.setAttribute("aria-selected", on);
     t.tabIndex = on ? 0 : -1;
     if (on && focus) t.focus();
+    if (on) {
+      // phones: the tab bar scrolls sideways, so bring the chosen tab into view
+      const bar = t.parentElement, b = bar.getBoundingClientRect(), r = t.getBoundingClientRect();
+      if (r.left < b.left || r.right > b.right) bar.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
+    }
   });
   $("membersView").hidden = name !== "members";
   $("collectView").hidden = name !== "collection";
   $("fundView").hidden = name !== "fund";
+  $("carolView").hidden = name !== "carol";
   $("galleryView").hidden = name !== "gallery";
   history.replaceState(null, "", name === "members" ? location.pathname + location.search : "#" + name);
   window.dispatchEvent(new CustomEvent("admin:tab", { detail: name }));

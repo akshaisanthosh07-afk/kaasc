@@ -1152,6 +1152,39 @@ tbody tr:last-child td { border-bottom: 0; }
 #fdCatField.is-invalid .fd-other input { border-color: var(--danger); background: var(--danger-50); }
 
 /* ============================================================
+   Carol collection — reuses the Club fund look, in Christmas red
+   ============================================================ */
+.carol-hero .fh-main { background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 55%, #dc2626 100%); }
+.carol-hero .btn.fh-add.in { color: #b91c1c; }
+.carol-hero .btn.fh-add.in:hover { background: #fef2f2; }
+.carol-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.carol-facts div { min-width: 0; }
+.carol-facts dt { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.carol-facts dd { margin: 2px 0 0; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.carol-day .fl-head strong { display: inline-flex; align-items: center; gap: 4px; text-transform: none; letter-spacing: 0; font-size: 13.5px; color: var(--ink); }
+.cd-foot {
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 14px; padding: 9px 16px 11px;
+  border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--muted); font-weight: 600;
+}
+.cd-foot b { color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; margin-left: 4px; }
+.cd-foot b.pos { color: var(--success); }
+.cd-foot b.neg { color: var(--danger); }
+.carol-day + .carol-day { border-top: 6px solid #f1f5f9; }
+#carolDialog .field[hidden] { display: none; }
+#carolDialog .field label small { color: var(--muted); font-weight: 500; }
+#cdCatField.is-invalid .fd-cat { border-color: #fca5a5; }
+#cdCatField.is-invalid .fd-other input { border-color: var(--danger); background: var(--danger-50); }
+.fund-sheet.is-expense #cdSave { background: linear-gradient(180deg, #ef4444, #dc2626); box-shadow: 0 8px 20px -8px rgba(220, 38, 38, .6); }
+@media (max-width: 560px) {
+  .tabs { overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: 0 0 auto; padding: 0 10px; }
+  .cd-foot { padding: 8px 14px 10px; }
+  .tabs { max-width: 100%; }
+  .carol-facts dd { white-space: normal; font-size: 14px; }
+}
+
+/* ============================================================
    Gallery (admin) — upload and manage photos
    ============================================================ */
 .gup { margin-bottom: 18px; }

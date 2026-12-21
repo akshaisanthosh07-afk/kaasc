@@ -19,16 +19,17 @@ const CONFIG = {
 
   // Club fund (admin dashboard): the types offered when adding income or an expense.
   // Add, remove or rename freely. Monthly collection income is counted automatically, so it isn't listed.
-  FUND_INCOME_TYPES: ["Carol", "Sponsorship", "Donation", "Tournament prize", "Opening balance", "Other income"],
+  FUND_INCOME_TYPES: ["Sponsorship", "Donation", "Tournament prize", "Opening balance", "Other income"],
   FUND_EXPENSE_TYPES: ["Jersey & kit", "Equipment", "Tournament fees", "Ground rent", "Travel",
     "Food & refreshments", "Events & celebrations", "Medical & first aid", "Other expense"],
 
+  // Carol tab: types of carol expense offered when adding one (admins can also type their own).
+  // Carol money shows in the Club fund by itself, so it is not one of the Club fund income types.
+  CAROL_EXPENSE_TYPES: ["Food & refreshments", "Transport", "Santa costume & props", "Sound & lights",
+    "Decoration", "Printing", "Other expense"],
+
   // Photo gallery: albums offered when uploading (admins can also type a new one).
   GALLERY_ALBUMS: ["Team", "Matches", "Training", "Celebrations", "Christmas Carol"],
-
-  // Christmas look on the welcome page (snow, lights, Santa hat, greeting).
-  // "auto" = on from 1 December to 6 January, true = always on, false = off.
-  CHRISTMAS_THEME: "auto",
 
   // Optional: link to your Google Sheet, shown as a button in the admin dashboard
   SHEET_URL: "https://docs.google.com/spreadsheets/d/1k3YcJZ8ZcghMXN4sTlR1lvsWYGVTRVUmTOIF22CeaMs/edit",

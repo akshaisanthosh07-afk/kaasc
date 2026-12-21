@@ -174,7 +174,37 @@ async function demoApi({ action, data, key, id, edits, entry, photo }) {
         if (typeof v === "number" && v > 0) { totals[mo.key] += v; paid[mo.key] = (paid[mo.key] || 0) + 1; }
       }
     }
-    return { ok: true, entries: fund, collection: { months, totals, paid } };
+    return { ok: true, entries: fund, collection: { months, totals, paid }, carol: demoCarolMonths(demoCarolLoad()) };
+  }
+  if (action === "carol" || action === "saveCarol" || action === "deleteCarol") {
+    if (key !== CONFIG.DEMO_ADMIN_KEY) return { ok: false, error: "Invalid admin key." };
+    const carol = demoCarolLoad();
+    const saveAll = () => { try { localStorage.setItem(DEMO_CAROL_KEY, JSON.stringify(carol)); } catch {} };
+    if (action === "saveCarol") {
+      const e = entry || {};
+      const type = e.type === "out" ? "out" : "in";
+      if (type === "out" && !e.category) return { ok: false, error: "Choose the type of expense." };
+      const clean = { date: e.date, type, category: e.category || "", note: e.note || "", amount: Number(e.amount) };
+      if (e.id) {
+        const i = carol.findIndex((x) => x.id === e.id);
+        if (i < 0) return { ok: false, error: "This entry was deleted. Refresh and try again." };
+        carol[i] = { ...carol[i], ...clean };
+        saveAll();
+        return { ok: true, id: e.id };
+      }
+      const nid = "C-" + Math.random().toString(36).slice(2, 12).toUpperCase();
+      carol.push({ id: nid, ...clean });
+      saveAll();
+      return { ok: true, id: nid };
+    }
+    if (action === "deleteCarol") {
+      const i = carol.findIndex((x) => x.id === id);
+      if (i < 0) return { ok: false, error: "Entry not found. It may already be deleted." };
+      carol.splice(i, 1);
+      saveAll();
+      return { ok: true };
+    }
+    return { ok: true, entries: carol };
   }
   if (["gallery", "uploadPhoto", "updatePhoto", "deletePhoto"].includes(action)) {
     if (key !== CONFIG.DEMO_ADMIN_KEY) return { ok: false, error: "Invalid admin key." };
@@ -214,6 +244,24 @@ async function demoApi({ action, data, key, id, edits, entry, photo }) {
   return { ok: false, error: "Unknown action" };
 }
 const DEMO_FUND_KEY = "club_demo_fund";
+const DEMO_CAROL_KEY = "club_demo_carol";
+function demoCarolLoad() {
+  try { return JSON.parse(localStorage.getItem(DEMO_CAROL_KEY)) || []; } catch { return []; }
+}
+/** Carol money per month, as Code.gs sends it with the club fund */
+function demoCarolMonths(carol) {
+  const by = {};
+  for (const e of carol) {
+    const k = String(e.date).slice(0, 7);
+    const m = by[k] || (by[k] = { month: k, collected: 0, spent: 0, lastIn: "", lastOut: "", dayset: new Set(), expenses: 0 });
+    if (e.type === "in") { m.collected += e.amount; m.dayset.add(e.date); if (e.date > m.lastIn) m.lastIn = e.date; }
+    else { m.spent += e.amount; m.expenses++; if (e.date > m.lastOut) m.lastOut = e.date; }
+  }
+  return Object.keys(by).sort().map((k) => {
+    const { dayset, ...m } = by[k];
+    return { ...m, days: dayset.size };
+  });
+}
 const DEMO_GALLERY_KEY = "club_demo_gallery";
 function demoGalleryLoad() {
   try { return JSON.parse(localStorage.getItem(DEMO_GALLERY_KEY)) || []; } catch { return []; }

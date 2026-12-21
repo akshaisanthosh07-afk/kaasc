@@ -8,16 +8,16 @@ There's no database: every registration is saved straight into **Google Sheets**
 | `index.html`, `landing.js` | Welcome page (share this link): crest, **Enter club home** and **Become a member**, theme switch and admin lock icon |
 | `home.html`, `home.css`, `home.js` | Club home page: next match and countdown, fixtures and results, squad (names only), training, news, and **Become a member**. `home.css` styles the welcome page too |
 | `theme.js` | Light/dark switch shared by the welcome and home pages (dark by default, choice remembered) |
-| `christmas.js`, `christmas.css` | Christmas look on the welcome page: snow, twinkling lights, a Santa hat on the crest and a "Merry Christmas" / "Happy New Year" greeting. On by itself from 1 December to 6 January; set `CHRISTMAS_THEME` in `config.js` to `true` (always) or `false` (never) |
 | `manifest.webmanifest`, `icons/` | App name, colours and home-screen icons, so phones can install the site as an app |
 | `sw.js`, `pwa.js`, `offline.html` | Offline helper (service worker), the **Install app** button, and the page shown when there's no internet |
 | `register.html` | Registration form (Name, Phone, Date of Birth). Each mobile number can register once. Opens only from the home page |
 | `bg.jpeg` | Welcome background photo |
 | `kassclogo.png` | Original club crest (full size) |
 | `kassclogo-web.png` | Crest cropped and resized for the website (this is what the pages load) |
-| `admin.html` | Admin dashboard: members (stats, search, sort, filter, CSV export), monthly collection, club fund and gallery |
+| `admin.html` | Admin dashboard: members (stats, search, sort, filter, CSV export), monthly collection, club fund, carol collection and gallery |
 | `collection.js` | Monthly collection tab of the dashboard (reads and edits the "Monthly Collection" sheet) |
 | `fund.js` | Club fund tab of the dashboard: balance, income and expenses (reads and edits the "Club Fund" sheet) |
+| `carol.js` | Carol tab of the dashboard: each day's carol collections and expenses, and the balance (reads and edits the "Carol Collection" sheet) |
 | `gallery-admin.js` | Gallery tab of the dashboard: upload, caption, star for the slideshow, delete photos |
 | `gallery-home.js` | Home page photos: hero slideshow, Gallery section and the full-screen photo viewer |
 | `config.js` | **The only file you need to edit** |
@@ -98,12 +98,33 @@ The **Club fund** tab of the dashboard shows how much money the club has, where 
 - **Income by type** and **Expenses by type** show each type's total and share. Tap a type to list only its entries.
 - **Add income** / **Add expense**: enter the amount, pick the type, the date and an optional note. Tap an entry to edit or delete it.
 - **Monthly collection money is added automatically**, one line per month, from the Monthly Collection tab (marked *Auto*). Don't add it again by hand.
+- **Carol money is added automatically too**, from the Carol tab: a *Carol collection* income line and a *Carol expenses* line per month (marked *Auto*). Tap one to open the Carol tab.
 - To record money the club already had before you started, add income of type **Opening balance**.
 - **Export CSV** downloads the entries for the period shown, with totals and the balance.
 
 Entries are saved in a **Club Fund** tab of the Google Sheet (Entry ID, Date, Type, Category, Note, Amount, Added On).
 You can also type rows there directly: Type must be `Income` or `Expense`, and the Entry ID is filled in for you.
 The types offered in the dashboard are `FUND_INCOME_TYPES` and `FUND_EXPENSE_TYPES` in `config.js`; change them freely.
+
+**Turning it on:** follow "Updating the script" above (paste the new `Code.gs`, run `setup`, deploy a new version).
+Until then the tab says the script needs updating.
+
+## Carol collection (Christmas carol money)
+The **Carol** tab of the dashboard records the money collected and spent on each day of the Christmas carol.
+
+- **Carol balance** at the top is everything collected minus everything spent in the season shown.
+- **Showing** picks the season: *Christmas 2026* covers November 2026 to February 2027. Pick *All seasons* to see every year together.
+- **Days out**, **Average a day** and **Best day** sum up the collection days.
+- **Collected by area** and **Expenses by type**: tap one to list only its entries.
+- **Day by day**: one card per day, newest first, with that day's collections and expenses, the day's net, and the balance after that day.
+- **Add collection**: amount, date, optional area or ward (areas used before are suggested) and a note.
+- **Add expense**: amount, date, type of expense and a note. Tap any entry to edit or delete it.
+- **Export CSV** downloads every entry for the season, the totals, and a day-by-day summary.
+- The totals show in the **Club fund** by themselves, so never add carol money there as well.
+
+Entries are saved in a **Carol Collection** tab of the Google Sheet (Entry ID, Date, Type, Category, Note, Amount, Added On).
+You can also type rows there directly: Type must be `Collection` or `Expense`; Category is the area for a collection and the type for an expense.
+The expense types offered are `CAROL_EXPENSE_TYPES` in `config.js`; change them freely.
 
 **Turning it on:** follow "Updating the script" above (paste the new `Code.gs`, run `setup`, deploy a new version).
 Until then the tab says the script needs updating.

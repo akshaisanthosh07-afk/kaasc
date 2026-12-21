@@ -36,6 +36,13 @@ const FUND_SHEET = 'Club Fund';
 const FUND_HEADERS = ['Entry ID', 'Date', 'Type', 'Category', 'Note', 'Amount', 'Added On'];
 const FUND_MAX_ROWS = 5000;
 
+// Carol collection: one row per day's collection or expense during the Christmas carol, added from
+// the admin dashboard's Carol tab (or typed in the sheet). Its totals show in the Club fund by themselves,
+// so carol money is never typed into the Club Fund tab as well.
+const CAROL_SHEET = 'Carol Collection';
+const CAROL_HEADERS = ['Entry ID', 'Date', 'Type', 'Category', 'Note', 'Amount', 'Added On'];
+const CAROL_MAX_ROWS = 5000;
+
 // Photo gallery: admins upload photos from the dashboard. Each photo is saved in a Google Drive
 // folder (shared as "anyone with the link can view") and listed in the Gallery tab.
 // Photos marked "Show in Hero" play as the slideshow at the top of the home page.
@@ -95,6 +102,9 @@ function doPost(e) {
     if (body.action === 'fund') return json(listFund(body.key));
     if (body.action === 'saveFund') return json(saveFund(body.key, body.entry));
     if (body.action === 'deleteFund') return json(deleteFund(body.key, body.id));
+    if (body.action === 'carol') return json(listCarol(body.key));
+    if (body.action === 'saveCarol') return json(saveCarol(body.key, body.entry));
+    if (body.action === 'deleteCarol') return json(deleteCarol(body.key, body.id));
     if (body.action === 'gallery') return json(listGallery(body.key));
     if (body.action === 'uploadPhoto') return json(uploadPhoto(body.key, body.photo));
     if (body.action === 'updatePhoto') return json(updatePhoto(body.key, body.photo));
@@ -568,7 +578,9 @@ function listFund(key) {
     const c = collectionMonthTotals();
     collection = { months: collectionMonths(), totals: c.totals, paid: c.paid };
   } catch (err) { /* no collection tab yet: the fund still works */ }
-  return { ok: true, entries: entries, collection: collection };
+  let carol = [];
+  try { carol = carolMonthTotals(); } catch (err) { /* no carol tab yet: the fund still works */ }
+  return { ok: true, entries: entries, collection: collection, carol: carol };
 }
 
 function newFundId() {
@@ -638,6 +650,154 @@ function fundRow(sheet, id) {
   const ids = sheet.getRange(2, 1, last - 1, 1).getValues();
   for (let i = 0; i < ids.length; i++) if (String(ids[i][0]).trim() === id) return i + 2;
   return 0;
+}
+
+/* ---------- Carol collection ---------- */
+
+function getCarolSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(CAROL_SHEET);
+  if (!sheet) sheet = ss.insertSheet(CAROL_SHEET);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, CAROL_HEADERS.length).setValues([CAROL_HEADERS])
+      .setFontWeight('bold').setBackground('#b91c1c').setFontColor('#ffffff');
+    sheet.setFrozenRows(1);
+    sheet.setColumnWidths(1, CAROL_HEADERS.length, 130);
+    sheet.setColumnWidth(5, 320);
+    sheet.getRange(2, 2, sheet.getMaxRows() - 1, 1).setNumberFormat('yyyy-mm-dd');
+    sheet.getRange(2, 6, sheet.getMaxRows() - 1, 1).setNumberFormat('#,##0');
+    sheet.getRange(2, 3, sheet.getMaxRows() - 1, 1).setDataValidation(
+      SpreadsheetApp.newDataValidation().requireValueInList(['Collection', 'Expense'], true).setAllowInvalid(false).build());
+  }
+  return sheet;
+}
+
+/** "Collection" / "Expense" typed in the sheet → 'in' / 'out' ('' if neither). */
+function carolType(v) {
+  const s = String(v || '').trim().toLowerCase();
+  if (s.indexOf('exp') === 0 || s === 'out') return 'out';
+  if (s.indexOf('col') === 0 || s.indexOf('inc') === 0 || s === 'in') return 'in';
+  return '';
+}
+
+/** Every complete row of the Carol Collection tab. Gives an Entry ID to rows typed in the sheet without one. */
+function readCarol() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  let rows;
+  try {
+    const sheet = getCarolSheet();
+    const last = sheet.getLastRow();
+    rows = last >= 2 ? sheet.getRange(2, 1, last - 1, CAROL_HEADERS.length).getValues() : [];
+    rows.forEach(function (r, i) {
+      if (!String(r[0]).trim() && (r[2] || r[5])) {
+        r[0] = newCarolId();
+        sheet.getRange(i + 2, 1).setValue(r[0]);
+      }
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  const entries = [];
+  rows.forEach(function (r) {
+    const type = carolType(r[2]);
+    const amount = collectionCell(r[5]);
+    const date = fundDate(r[1]);
+    if (!type || !date || typeof amount !== 'number' || !(amount > 0)) return; // skip blank or half-typed rows
+    entries.push({
+      id: String(r[0]).trim(), date: date, type: type,
+      category: String(r[3]).trim() || (type === 'out' ? 'Other expense' : ''),
+      note: String(r[4]).trim(), amount: amount,
+    });
+  });
+  return entries;
+}
+
+function listCarol(key) {
+  const denied = checkAdmin(key);
+  if (denied) return denied;
+  return { ok: true, entries: readCarol() };
+}
+
+/** Carol money per month, for the Club fund: [{ month: '2026-12', collected, spent, lastIn, lastOut, days, expenses }] */
+function carolMonthTotals() {
+  const by = {};
+  readCarol().forEach(function (e) {
+    const k = e.date.slice(0, 7);
+    const m = by[k] || (by[k] = { month: k, collected: 0, spent: 0, lastIn: '', lastOut: '', dayset: {}, expenses: 0 });
+    if (e.type === 'in') {
+      m.collected += e.amount; m.dayset[e.date] = true;
+      if (e.date > m.lastIn) m.lastIn = e.date;
+    } else {
+      m.spent += e.amount; m.expenses++;
+      if (e.date > m.lastOut) m.lastOut = e.date;
+    }
+  });
+  return Object.keys(by).sort().map(function (k) {
+    const m = by[k];
+    return { month: k, collected: m.collected, spent: m.spent, lastIn: m.lastIn, lastOut: m.lastOut,
+      days: Object.keys(m.dayset).length, expenses: m.expenses };
+  });
+}
+
+function newCarolId() {
+  return 'C-' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toUpperCase();
+}
+
+/** Adds an entry, or updates it when entry.id is given. type: 'in' (collection) or 'out' (expense). */
+function saveCarol(key, entry) {
+  const denied = checkAdmin(key);
+  if (denied) return denied;
+  entry = entry || {};
+  const type = carolType(entry.type);
+  const amount = Number(entry.amount);
+  const date = fundDate(entry.date);
+  const category = plainText(entry.category, 40);
+  const note = plainText(entry.note, 200);
+  if (!type) return { ok: false, error: 'Choose Collection or Expense.' };
+  if (!isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT || Math.round(amount) !== amount) {
+    return { ok: false, error: 'Enter the amount in whole rupees, up to ' + MAX_AMOUNT + '.' };
+  }
+  if (!date) return { ok: false, error: 'Choose a valid date.' };
+  if (type === 'out' && !category) return { ok: false, error: 'Choose the type of expense.' };
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = getCarolSheet();
+    const values = [date, type === 'in' ? 'Collection' : 'Expense', category, note, amount];
+    const id = String(entry.id || '').trim();
+    if (id) {
+      const row = fundRow(sheet, id);
+      if (!row) return { ok: false, error: 'This entry was deleted from the sheet. Refresh and try again.' };
+      sheet.getRange(row, 2, 1, values.length).setValues([values]);
+      return { ok: true, id: id };
+    }
+    if (sheet.getLastRow() > CAROL_MAX_ROWS) return { ok: false, error: 'The Carol Collection tab is full.' };
+    const newId = newCarolId();
+    sheet.appendRow([newId].concat(values).concat([new Date()]));
+    return { ok: true, id: newId };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteCarol(key, id) {
+  const denied = checkAdmin(key);
+  if (denied) return denied;
+  id = String(id || '').trim();
+  if (!id) return { ok: false, error: 'No entry selected.' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = getCarolSheet();
+    const row = fundRow(sheet, id);
+    if (!row) return { ok: false, error: 'Entry not found. It may already be deleted.' };
+    sheet.deleteRow(row);
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ---------- Photo gallery ---------- */
@@ -1005,6 +1165,9 @@ function setup() {
 
   getFundSheet();
   Logger.log('"' + FUND_SHEET + '" tab ready for club income and expenses.');
+
+  getCarolSheet();
+  Logger.log('"' + CAROL_SHEET + '" tab ready for carol collections and expenses.');
 
   getGallerySheet();
   const folder = getGalleryFolder();
